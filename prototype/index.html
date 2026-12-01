@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hop Along: prototype</title>
+<style>
+/* ---------- Tokens: names match DESIGN.md roles ---------- */
+.theme-light{
+  --background:#FFF8EC; --surface:#FFFFFF; --surfaceSunk:#FFEFD6;
+  --text:#2B1A0E; --textSecondary:#6B4E37;
+  --accent:#FF8A1F; --onAccent:#2B1A0E; --accentEdge:#B54708; --accentText:#B54708;
+  --ringFill:#D9480F; --ringTrack:#FFE2C2; --sun:#FFC93C;
+  --success:#2E7D32; --destructive:#C62828; --silhouette:#E3D3C0;
+  --scrim:rgba(43,26,14,.45); --hairline:rgba(43,26,14,.14);
+}
+.theme-dark{
+  --background:#1C130C; --surface:#2A1D13; --surfaceSunk:#24180F;
+  --text:#FFF3E6; --textSecondary:#D9C2AA;
+  --accent:#FF9A3D; --onAccent:#1C130C; --accentEdge:#FFB066; --accentText:#FFB066;
+  --ringFill:#FF9A3D; --ringTrack:#4A3322; --sun:#FFD25E;
+  --success:#7BD88F; --destructive:#FF8A80; --silhouette:#5E4A38;
+  --scrim:rgba(0,0,0,.6); --hairline:rgba(255,243,230,.16);
+}
+:root{ --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px; --space-7:48px; --margin:20px;
+  --r-control:12px; --r-card:24px; --r-sheet:28px; }
+.ts-default{--ts:1} .ts-largest{--ts:1.7}
+.device .t-display{font-size:calc(96px * min(var(--ts),1.3));font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.device .t-largeTitle{font-size:calc(40px * var(--ts));font-weight:800;line-height:1.1}
+.device .t-title{font-size:calc(28px * var(--ts));font-weight:800;line-height:1.15}
+.device .t-headline{font-size:calc(22px * var(--ts));font-weight:700;line-height:1.2}
+.device .t-body{font-size:calc(18px * var(--ts));font-weight:600;line-height:1.35}
+.device .t-callout{font-size:calc(16px * var(--ts));font-weight:600;line-height:1.35}
+.device .t-caption{font-size:calc(14px * var(--ts));font-weight:600;line-height:1.3}
+
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#ece6dd;color:#222}
+.tools{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #ddd;padding:8px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px}
+.tools fieldset{border:1px solid #ddd;border-radius:8px;padding:3px 6px;margin:0;display:flex;gap:4px;align-items:center}
+.tools legend{font-size:11px;color:#666;padding:0 3px}
+.tools button{font:inherit;border:1px solid #ccc;background:#f7f7f7;border-radius:6px;padding:4px 8px;cursor:pointer;min-height:28px}
+.tools button[aria-pressed=true]{background:#2B1A0E;color:#fff;border-color:#2B1A0E}
+.tools select{font:inherit;padding:3px}
+.stage{display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:24px}
+.col{display:flex;flex-direction:column;align-items:center;gap:8px}
+.col > h2{font-size:13px;margin:0;color:#555;font-weight:600}
+.col .sys{font:inherit;font-size:12px;border:1px solid #bbb;border-radius:6px;background:#fff;padding:4px 10px;cursor:pointer}
+.note{max-width:900px;margin:0 auto 40px;font-size:13px;color:#555;padding:0 24px}
+
+.device{position:relative;overflow:hidden;background:var(--background);color:var(--text);border:10px solid #111;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.device.ios{width:390px;height:844px;border-radius:54px;font-family:-apple-system,"SF Pro Text","SF Pro Display",system-ui,sans-serif}
+.device.android{width:412px;height:892px;border-radius:36px;font-family:Roboto,"Segoe UI",system-ui,sans-serif}
+.stage.both .device{zoom:.78}
+.statusbar{position:absolute;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 30px 8px;font-size:15px;font-weight:600;z-index:30;pointer-events:none}
+.android .statusbar{height:36px;align-items:center;padding:0 20px;font-size:13px;font-weight:500}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;background:#000;border-radius:20px;z-index:31}
+.android .punch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:#000;z-index:31}
+.homeind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--text);opacity:.85;z-index:40;pointer-events:none}
+.android .homeind{width:108px;height:4px;bottom:10px}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;transition:transform .3s,border-radius .3s,filter .3s}
+.ios .screen.behind{transform:scale(.93) translateY(10px);border-radius:14px;overflow:hidden;filter:brightness(.8)}
+.body{flex:1;overflow:auto;display:flex;flex-direction:column;padding:0 var(--margin) 40px}
+.pad-top-ios{height:54px;flex:none}.pad-top-android{height:40px;flex:none}
+
+.navbar{flex:none;display:flex;align-items:center;gap:8px;position:relative}
+.ios .navbar{height:96px;padding:50px 8px 0;justify-content:center}
+.ios .navbar .back{position:absolute;left:8px;bottom:6px}
+.ios .navbar .title{font-size:17px;font-weight:600}
+.android .navbar{height:100px;padding:36px 4px 0 4px;justify-content:flex-start}
+.android .navbar .title{font-size:22px;font-weight:400;margin-left:4px}
+.iconbtn{min-width:48px;min-height:48px;border:0;background:none;color:var(--accentText);font:inherit;font-size:17px;display:flex;align-items:center;gap:2px;cursor:pointer;padding:0 8px}
+.android .iconbtn{color:var(--text);justify-content:center}
+
+.cbtn{cursor:pointer;font:inherit;color:var(--onAccent);background:var(--accent);box-shadow:0 4px 0 var(--accentEdge);border:3px solid var(--accentEdge);transition:transform .09s,box-shadow .09s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.cbtn:active{transform:translateY(4px) scale(.96);box-shadow:0 0 0 var(--accentEdge)}
+.cbtn.pill{min-height:72px;border-radius:999px;padding:0 32px}
+.cbtn.secondary{background:var(--surface);color:var(--text)}
+.cbtn.go{width:168px;height:168px;border-radius:50%;box-shadow:0 6px 0 var(--accentEdge),0 0 0 14px var(--ringTrack)}
+.cbtn.full{width:100%}
+.cbtn:focus-visible,.iconbtn:focus-visible,.row:focus-visible,.cell:focus-visible,.key:focus-visible{outline:3px solid var(--accentText);outline-offset:3px}
+.textbtn{border:0;background:none;color:var(--accentText);font:inherit;min-height:44px;min-width:44px;padding:0 10px;cursor:pointer}
+
+.animal svg{display:block;width:100%;height:100%}
+.bob{animation:bob .5s steps(2) infinite}
+@keyframes bob{0%{transform:translateY(0) scaleY(1)}100%{transform:translateY(-6%) scaleY(1.03)}}
+.sleep .z{animation:zz 2s linear infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(10px,-24px)}}
+@media (prefers-reduced-motion:reduce){.bob,.sleep .z,.pop,.burst{animation:none!important}}
+.reduce .bob,.reduce .sleep .z,.reduce .pop,.reduce .burst{animation:none!important}
+
+.parade{display:flex;justify-content:center;gap:4px;margin-top:24px}
+.parade{flex-wrap:nowrap}
+.parade .animal{width:18.5%;max-width:84px;aspect-ratio:1;height:auto}
+.parade .animal:nth-child(2n){animation-delay:.25s}
+.big .parade .animal:nth-child(n+4){display:none}
+.big .parade .animal{width:88px;height:88px}
+.home-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding-top:16px}
+.home-title{text-align:center;margin-top:8px}
+.badge{background:var(--text);color:var(--background);border-radius:999px;padding:2px 10px;font-size:calc(16px * var(--ts))}
+.restmsg{text-align:center}
+
+.mc-top{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+.dots{display:flex;gap:10px;align-items:center}
+.dot{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--textSecondary);display:grid;place-items:center;font-size:10px;line-height:1;color:var(--background)}
+.dot.done{background:var(--success);border-color:var(--success)}
+.dot.skipped{background:none;color:var(--textSecondary)}
+.dot.current{width:24px;height:24px;border:4px solid var(--accentEdge)}
+.stopbtn{background:var(--surface);color:var(--text);font:inherit;min-height:48px;min-width:72px;border-radius:999px;cursor:pointer;border:2px solid var(--hairline)}
+.mc-animal{width:46%;aspect-ratio:1;margin:8px auto 0}
+.prompt{text-align:center;margin:10px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.device .prompt.t-title{font-size:calc(28px * min(var(--ts),1.1))}
+.big .mc-animal{width:30%}
+.ringwrap{position:relative;width:72%;max-width:300px;aspect-ratio:1;margin:12px auto 0}
+.big .ringwrap{width:60%}
+.ringwrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ringcentre{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.startbtn{width:96px;height:96px;border-radius:50%}
+.skiprow{display:flex;justify-content:center;margin-top:16px}
+.banner{display:flex;gap:10px;align-items:center;background:var(--surface);border-radius:var(--r-control);padding:10px 12px;margin-top:6px;border:2px solid var(--accentEdge)}
+.welldone{color:#2B1A0E;background:var(--sun);border-radius:999px;padding:6px 16px}
+.burst,.pop{animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{0%{transform:scale(0) rotate(-180deg)}70%{transform:scale(1.15) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
+.paused{color:var(--textSecondary)}
+
+.ad{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.sticker-big{width:62%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 10px var(--sun);background:repeating-conic-gradient(var(--sun) 0 10deg,transparent 10deg 30deg);padding:14px}
+.wave{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.wave .animal{width:56px;height:56px}
+.circle30{position:relative;width:260px;height:260px}
+.circle30 .animal{position:absolute;width:40px;height:40px}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.big .grid{grid-template-columns:repeat(2,1fr)}
+.cell{font:inherit;color:var(--text);background:var(--surface);border-radius:var(--r-card);padding:10px 6px 8px;min-height:100px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;border:2px solid var(--hairline);word-break:break-word;text-align:center}
+.cell .animal{width:64px;height:64px}
+.wiggle{animation:wig .3s}
+@keyframes wig{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+
+.group{margin-top:20px}
+.group h3{margin:0 0 6px 4px;color:var(--textSecondary)}
+.card{background:var(--surface);border-radius:var(--r-control);overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 14px;width:100%;border:0;background:none;font:inherit;color:var(--text);text-align:left;cursor:pointer}
+.row + .row{border-top:1px solid var(--hairline)}
+.helper{color:var(--textSecondary);margin:6px 4px 0}
+.seg{display:flex;background:var(--surfaceSunk);border-radius:10px;padding:3px;gap:3px;margin:10px 14px}
+.seg button{flex:1;border:0;background:none;font:inherit;color:var(--text);min-height:44px;border-radius:8px;cursor:pointer;padding:4px 6px}
+.seg button[aria-checked=true]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.2);font-weight:800}
+.android .seg{background:none;border:1px solid var(--textSecondary);border-radius:999px;padding:0;gap:0;overflow:hidden}
+.android .seg button{border-radius:0;min-height:48px}.android .seg button + button{border-left:1px solid var(--textSecondary)}
+.android .seg button[aria-checked=true]{background:var(--ringTrack);box-shadow:none}
+.android .seg button[aria-checked=true]::before{content:"✓ "}
+.sw{position:relative;width:51px;height:31px;border-radius:16px;background:var(--silhouette);flex:none;border:0;cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw[aria-checked=true]{background:var(--success)}
+.sw[aria-checked=true]::after{left:22px}
+.android .sw{width:52px;height:32px;border:2px solid var(--textSecondary);background:var(--surfaceSunk)}
+.android .sw::after{width:16px;height:16px;top:6px;left:6px;background:var(--textSecondary);box-shadow:none}
+.android .sw[aria-checked=true]{background:var(--accentEdge);border-color:var(--accentEdge)}
+.android .sw[aria-checked=true]::after{width:24px;height:24px;top:2px;left:22px;background:var(--background)}
+.destructive{color:var(--destructive);font-weight:700}
+.footer{color:var(--textSecondary);margin:24px 4px}
+
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:var(--r-sheet) var(--r-sheet) 0 0;z-index:21;max-height:92%;display:flex;flex-direction:column;padding:10px var(--margin) 34px;animation:up .3s ease-out}
+.ios .sheet{border-radius:14px 14px 0 0}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.grabber{width:36px;height:5px;border-radius:3px;background:var(--silhouette);margin:0 auto 8px;flex:none}
+.android .grabber{width:32px;height:4px;margin:12px auto 16px}
+.sheet .scroll{flex:1;overflow:auto}
+.safety-line{display:flex;gap:16px;align-items:center;margin:18px 0}
+.safety-line svg{width:56px;height:56px;flex:none}
+.small{color:var(--textSecondary)}
+.sheethead{display:flex;justify-content:space-between;align-items:center;min-height:48px}
+.hold{width:88px;height:88px;border-radius:50%;position:relative;border:0;background:var(--surfaceSunk);cursor:pointer;margin:28px auto 12px;display:block;touch-action:none;user-select:none}
+.hold svg{position:absolute;inset:-8px;width:104px;height:104px;transform:rotate(-90deg)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.key{min-height:64px;border:0;border-radius:var(--r-control);background:var(--surfaceSunk);color:var(--text);font:inherit;cursor:pointer}
+.answer{min-height:56px;border:2px solid var(--accentEdge);border-radius:var(--r-control);display:flex;align-items:center;justify-content:center;margin-top:12px;background:var(--background)}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+.alert{position:absolute;z-index:26;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--surface);color:var(--text)}
+.ios .alert{width:270px;border-radius:14px;text-align:center;overflow:hidden}
+.ios .alert .ab{padding:18px 16px 16px}
+.ios .alert h4{margin:0 0 4px;font-size:calc(17px*var(--ts));font-weight:600}
+.ios .alert p{margin:0;font-size:calc(13px*var(--ts))}
+.ios .alert .btns{display:flex;border-top:1px solid var(--hairline)}
+.ios .alert .btns button{flex:1;min-height:44px;border:0;background:none;font:inherit;font-size:calc(17px*var(--ts));color:var(--accentText);cursor:pointer}
+.ios .alert .btns button + button{border-left:1px solid var(--hairline)}
+.ios .alert .btns .def{font-weight:600}
+.android .alert{width:312px;border-radius:28px;padding:24px}
+.android .alert h4{margin:0 0 16px;font-size:calc(24px*var(--ts));font-weight:400}
+.android .alert p{margin:0;font-size:calc(14px*var(--ts));color:var(--textSecondary)}
+.android .alert .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+.android .alert .btns button{min-height:48px;border:0;background:none;font:inherit;font-size:calc(14px*var(--ts));font-weight:600;color:var(--accentText);cursor:pointer;padding:0 12px;border-radius:20px}
+.alert .btns .danger{color:var(--destructive)!important}
+.center{text-align:center}
+</style>
+</head>
+<body>
+<div class="tools" role="toolbar" aria-label="Prototype controls">
+  <fieldset><legend>View</legend><button data-tool="view" data-v="both">Both</button><button data-tool="view" data-v="ios">iOS large</button><button data-tool="view" data-v="android">Android large</button></fieldset>
+  <fieldset><legend>Mode</legend><button data-tool="theme" data-v="light">Light</button><button data-tool="theme" data-v="dark">Dark</button></fieldset>
+  <fieldset><legend>Text size</legend><button data-tool="ts" data-v="default">Default</button><button data-tool="ts" data-v="largest">Largest</button></fieldset>
+  <fieldset><legend>Motion</legend><button data-tool="motion" data-v="full">Full</button><button data-tool="motion" data-v="reduce">Reduce</button></fieldset>
+  <fieldset><legend>Countdown</legend><button data-tool="speed" data-v="1">Real 20 s</button><button data-tool="speed" data-v="5">5× fast</button></fieldset>
+  <fieldset><legend>Voice</legend><button data-tool="voice" data-v="on">Speak</button><button data-tool="voice" data-v="off">Silent</button></fieldset>
+  <fieldset><legend>Screen</legend><select id="screenSel" aria-label="Jump to screen"></select></fieldset>
+  <fieldset><legend>State</legend><select id="stateSel" aria-label="State of this screen"></select></fieldset>
+</div>
+<div class="stage" id="stage"></div>
+<p class="note">Prototype only: both frames share one app state, so a tap in either drives both. The button under each frame is the Android back gesture / iOS edge swipe. Speech uses the browser voice (the app uses on-device TTS, en-IN). Copy is final, from docs/UX.md.</p>
+
+<script>
+const MOVES=[
+["flamingo","Flamingo","Stand on one leg like a flamingo!","balance",0],
+["heron","Heron","Tiptoe slowly like a heron!","balance",0],
+["owl","Owl","Stand still on your toes and look around like an owl!","balance",0],
+["sloth","Sloth","Kneel on one knee and reach up slowly like a sloth!","balance",0],
+["cat","Cat","Walk along a pretend line like a cat on a wall!","balance",1],
+["penguin","Penguin","Waddle on your heels like a penguin!","balance",1],
+["frog","Frog","Hop like a frog!","jump",0],
+["bunny","Bunny","Do little bunny hops!","jump",0],
+["grasshopper","Grasshopper","Jump side to side like a grasshopper!","jump",0],
+["monkey","Monkey","Jump up and reach high like a monkey!","jump",0],
+["kangaroo","Kangaroo","Do big kangaroo jumps forward!","jump",1],
+["deer","Deer","Leap over a pretend log like a deer!","jump",1],
+["bear","Bear","Walk on your hands and feet like a bear!","crawl",0],
+["puppy","Puppy","Crawl on your hands and knees like a puppy!","crawl",0],
+["turtle","Turtle","Crawl very slowly like a turtle!","crawl",0],
+["inchworm","Inchworm","Walk your hands out and your feet in like an inchworm!","crawl",0],
+["crab","Crab","Walk sideways like a crab!","crawl",1],
+["crocodile","Crocodile","Slide on your tummy like a crocodile!","crawl",1],
+["giraffe","Giraffe","Stretch up tall like a giraffe!","stretch",0],
+["snake","Snake","Lie on your tummy and lift your head like a snake!","stretch",0],
+["butterfly","Butterfly","Sit and flap your knees like a butterfly!","stretch",0],
+["starfish","Starfish","Stretch out wide like a starfish!","stretch",0],
+["elephant","Elephant","Bend down and swing your trunk like an elephant!","stretch",0],
+["lion","Lion","Stretch your claws and give a big lion yawn!","stretch",0],
+["duck","Duck","March like a duck, hand to the other knee!","cross-body",0],
+["octopus","Octopus","Cross your arms and wave them like an octopus!","cross-body",0],
+["fish","Fish","Swim with big crossing arms like a fish!","cross-body",0],
+["koala","Koala","Climb a pretend tree like a koala!","cross-body",0],
+["horse","Horse","Gallop like a horse!","cross-body",1],
+["zebra","Zebra","Skip like a zebra!","cross-body",1]
+].map(([id,name,prompt,group,big])=>({id,name,prompt,group,big:!!big}));
+const M=Object.fromEntries(MOVES.map(m=>[m.id,m]));
+const GROUPS=["balance","jump","crawl","stretch","cross-body"];
+
+const ART={
+ flamingo:{c:"#F48FB1",ears:"tuft",f:["beakLong"]}, heron:{c:"#9FB7C9",ears:"none",f:["beakLong","crest"]},
+ owl:{c:"#A47148",ears:"tuft",f:["owlEyes","beak"]}, sloth:{c:"#B59A7A",ears:"none",f:["slothPatch","snoutSmall"]},
+ cat:{c:"#F2A65A",ears:"point",f:["whiskers","snoutSmall"]}, penguin:{c:"#3B3B48",ears:"none",f:["penguinFace","beak"]},
+ frog:{c:"#7CC46B",ears:"frogEyes",f:["wideSmile"]}, bunny:{c:"#EDE4DA",ears:"long",f:["snoutSmall","teeth"]},
+ grasshopper:{c:"#9BCB3C",ears:"antennae",f:["wideSmile"]}, monkey:{c:"#9C6B45",ears:"round",f:["monkeyFace","snoutSmall"]},
+ kangaroo:{c:"#B8733E",ears:"point",f:["snout","muzzleLight"]}, deer:{c:"#B07845",ears:"point",f:["antlers","snoutSmall","spots"]},
+ bear:{c:"#8D5A3B",ears:"round",f:["snout"]}, puppy:{c:"#D9A066",ears:"floppy",f:["snout","tongue"]},
+ turtle:{c:"#8DBB6A",ears:"none",f:["shell"]}, inchworm:{c:"#B5D96B",ears:"antennae",f:["segments"]},
+ crab:{c:"#E8634A",ears:"none",f:["claws","stalkEyes"]}, crocodile:{c:"#5E9E5A",ears:"none",f:["crocSnout"]},
+ giraffe:{c:"#F2C14E",ears:"ossicones",f:["spots","snoutSmall"]}, snake:{c:"#6DBF8B",ears:"none",f:["tongueFork","diamonds"]},
+ butterfly:{c:"#B98BE0",ears:"antennae",f:["wings"]}, starfish:{c:"#F59E5B",ears:"none",f:["star"]},
+ elephant:{c:"#A9B0BC",ears:"big",f:["trunk"]}, lion:{c:"#E9B04F",ears:"mane",f:["snout"]},
+ duck:{c:"#FFD54F",ears:"none",f:["duckBill"]}, octopus:{c:"#C77DCB",ears:"none",f:["tentacles"]},
+ fish:{c:"#4FB3E8",ears:"none",f:["fin"]}, koala:{c:"#9EA3AA",ears:"big",f:["koalaNose"]},
+ horse:{c:"#8B5E3C",ears:"point",f:["horseMane","snout"]}, zebra:{c:"#F5F5F5",ears:"point",f:["stripes","snout"]}
+};
+function shade(hex,k){const n=parseInt(hex.slice(1),16);const f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return "#"+[n>>16,n>>8&255,n&255].map(v=>f(v).toString(16).padStart(2,"0")).join("")}
+function animalSVG(id,{sleep=false,silhouette=false,disc=true}={}){
+ const a=ART[id], O='stroke="#2B1A0E" stroke-width="3" stroke-linejoin="round"';
+ const sil="var(--silhouette)";
+ const c=silhouette?sil:a.c, d=silhouette?sil:shade(a.c,.75), L=silhouette?sil:shade(a.c,1.18);
+ const so=silhouette?'stroke="none"':O, line=silhouette?sil:"#2B1A0E";
+ let back="",front="";const E=a.ears,F=a.f;
+ if(E==="round")back+=`<circle cx="32" cy="38" r="13" fill="${c}" ${so}/><circle cx="88" cy="38" r="13" fill="${c}" ${so}/>`;
+ if(E==="point")back+=`<path d="M30 52 L34 18 L56 36Z" fill="${c}" ${so}/><path d="M90 52 L86 18 L64 36Z" fill="${c}" ${so}/>`;
+ if(E==="long")back+=`<ellipse cx="46" cy="22" rx="9" ry="24" fill="${c}" ${so}/><ellipse cx="74" cy="22" rx="9" ry="24" fill="${c}" ${so}/>`;
+ if(E==="floppy")back+=`<ellipse cx="28" cy="62" rx="11" ry="22" fill="${d}" ${so}/><ellipse cx="92" cy="62" rx="11" ry="22" fill="${d}" ${so}/>`;
+ if(E==="big")back+=`<circle cx="24" cy="56" r="22" fill="${c}" ${so}/><circle cx="96" cy="56" r="22" fill="${c}" ${so}/>`;
+ if(E==="tuft")back+=`<path d="M36 40 L40 20 L52 34Z" fill="${d}" ${so}/><path d="M84 40 L80 20 L68 34Z" fill="${d}" ${so}/>`;
+ if(E==="mane")back+=`<circle cx="60" cy="64" r="47" fill="${silhouette?c:"#C7742B"}" ${so}/>`;
+ if(E==="antennae")back+=`<path d="M48 34 L38 10 M72 34 L82 10" stroke="${line}" stroke-width="3"/><circle cx="38" cy="10" r="5" fill="${c}" ${so}/><circle cx="82" cy="10" r="5" fill="${c}" ${so}/>`;
+ if(E==="ossicones")back+=`<path d="M46 34 L44 14 M74 34 L76 14" stroke="${line}" stroke-width="4"/><circle cx="44" cy="12" r="6" fill="${d}" ${so}/><circle cx="76" cy="12" r="6" fill="${d}" ${so}/>`;
+ if(E==="frogEyes")back+=`<circle cx="40" cy="38" r="15" fill="${c}" ${so}/><circle cx="80" cy="38" r="15" fill="${c}" ${so}/>`;
+ if(F.includes("wings"))back+=`<ellipse cx="30" cy="48" rx="26" ry="22" fill="${L}" ${so}/><ellipse cx="90" cy="48" rx="26" ry="22" fill="${L}" ${so}/><ellipse cx="34" cy="88" rx="20" ry="16" fill="${d}" ${so}/><ellipse cx="86" cy="88" rx="20" ry="16" fill="${d}" ${so}/>`;
+ if(F.includes("shell"))back+=`<ellipse cx="60" cy="46" rx="48" ry="34" fill="${silhouette?c:"#7A5A32"}" ${so}/>${silhouette?"":`<path d="M36 40h48M48 22v40M72 22v40" stroke="#2B1A0E" stroke-width="2" opacity=".5"/>`}`;
+ if(F.includes("fin"))back+=`<path d="M86 64 L114 44 L114 84Z" fill="${d}" ${so}/>`;
+ if(F.includes("claws"))back+=`<circle cx="14" cy="52" r="12" fill="${c}" ${so}/><circle cx="106" cy="52" r="12" fill="${c}" ${so}/>`;
+ if(F.includes("tentacles"))back+=[22,40,60,80,98].map(x=>`<path d="M${x} 80 q-6 18 4 30" stroke="${c}" stroke-width="10" stroke-linecap="round" fill="none"/>`).join("");
+ if(F.includes("segments"))back+=`<circle cx="22" cy="96" r="12" fill="${d}" ${so}/><circle cx="40" cy="100" r="12" fill="${c}" ${so}/>`;
+ if(F.includes("horseMane"))back+=`<path d="M40 30 Q60 14 80 30 L74 40 Q60 30 46 40Z" fill="${silhouette?c:"#3B2616"}" ${so}/>`;
+ if(F.includes("stalkEyes"))back+=`<path d="M48 36 L44 18 M72 36 L76 18" stroke="${line}" stroke-width="3"/>`;
+ if(F.includes("antlers"))back+=`<path d="M40 30 L30 6 M34 18 L22 14 M80 30 L90 6 M86 18 L98 14" stroke="${silhouette?sil:"#6B4A2B"}" stroke-width="4" stroke-linecap="round"/>`;
+ const head=F.includes("star")?`<path d="M60 14 L72 48 L108 48 L79 68 L90 104 L60 82 L30 104 L41 68 L12 48 L48 48Z" fill="${c}" ${so}/>`:`<circle cx="60" cy="64" r="34" fill="${c}" ${so}/>`;
+ if(!silhouette){
+  if(F.includes("penguinFace"))front+=`<ellipse cx="60" cy="70" rx="24" ry="24" fill="#fff"/>`;
+  if(F.includes("monkeyFace"))front+=`<ellipse cx="60" cy="72" rx="24" ry="20" fill="#E8C39E"/>`;
+  if(F.includes("slothPatch"))front+=`<ellipse cx="46" cy="60" rx="10" ry="7" fill="#5C4632"/><ellipse cx="74" cy="60" rx="10" ry="7" fill="#5C4632"/>`;
+  if(F.includes("owlEyes"))front+=`<circle cx="46" cy="58" r="13" fill="#F6E7C8"/><circle cx="74" cy="58" r="13" fill="#F6E7C8"/>`;
+  if(F.includes("spots"))front+=`<circle cx="40" cy="50" r="5" fill="${d}"/><circle cx="82" cy="46" r="6" fill="${d}"/><circle cx="76" cy="88" r="4" fill="${d}"/>`;
+  if(F.includes("stripes"))front+=`<path d="M30 52 q10 4 14 -4 M90 52 q-10 4 -14 -4 M44 32 q6 10 2 18 M76 32 q-6 10 -2 18 M60 30 v14" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  if(F.includes("diamonds"))front+=`<path d="M52 40 l8 -8 8 8 -8 8z" fill="${d}"/>`;
+  if(F.includes("crest"))front+=`<path d="M60 30 q16 -14 28 -4" stroke="#2B1A0E" stroke-width="3" fill="none"/>`;
+  const eyes=E==="frogEyes"?[[40,38],[80,38]]:F.includes("stalkEyes")?[[44,18],[76,18]]:[[47,60],[73,60]];
+  front+=sleep?eyes.map(([x,y])=>`<path d="M${x-6} ${y} q6 5 12 0" stroke="#2B1A0E" stroke-width="3" fill="none" stroke-linecap="round"/>`).join("")
+   :eyes.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5.5" fill="#2B1A0E"/><circle cx="${x+2}" cy="${y-2}" r="1.8" fill="#fff"/>`).join("");
+  if(F.includes("beak"))front+=`<path d="M52 72 L68 72 L60 84Z" fill="#F29D38" ${O}/>`;
+  if(F.includes("beakLong"))front+=`<path d="M54 70 L66 70 L60 100Z" fill="#3B3B48" ${O}/>`;
+  if(F.includes("duckBill"))front+=`<ellipse cx="60" cy="78" rx="16" ry="8" fill="#F29D38" ${O}/>`;
+  if(F.includes("muzzleLight"))front+=`<ellipse cx="60" cy="80" rx="20" ry="15" fill="#F1D3B0"/>`;
+  if(F.includes("snout"))front+=`<ellipse cx="60" cy="78" rx="15" ry="11" fill="${L}" ${O}/><ellipse cx="60" cy="73" rx="6" ry="4" fill="#2B1A0E"/>`;
+  if(F.includes("snoutSmall"))front+=`<ellipse cx="60" cy="74" rx="5" ry="3.5" fill="#2B1A0E"/><path d="M52 80 q8 6 16 0" stroke="#2B1A0E" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(F.includes("koalaNose"))front+=`<ellipse cx="60" cy="74" rx="9" ry="12" fill="#2B1A0E"/>`;
+  if(["wideSmile","star","fin","tentacles","claws","shell","segments","wings"].some(k=>F.includes(k)))front+=`<path d="M46 76 q14 12 28 0" stroke="#2B1A0E" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(F.includes("tongue"))front+=`<path d="M56 86 h8 v6 a4 4 0 0 1 -8 0z" fill="#E86A7A"/>`;
+  if(F.includes("teeth"))front+=`<rect x="56" y="84" width="8" height="7" fill="#fff" stroke="#2B1A0E" stroke-width="1.5"/>`;
+  if(F.includes("tongueFork"))front+=`<path d="M60 84 v12 l-4 5 M60 96 l4 5" stroke="#E0443E" stroke-width="3" fill="none"/>`;
+  if(F.includes("crocSnout"))front+=`<rect x="44" y="70" width="32" height="34" rx="12" fill="${L}" ${O}/><path d="M48 92 l3 5 3 -5 3 5 3 -5 3 5 3 -5 3 5 3 -5" stroke="#fff" stroke-width="2" fill="none"/>`;
+  if(F.includes("trunk"))front+=`<path d="M60 74 Q58 100 74 108" stroke="${c}" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M60 74 Q58 100 74 108" stroke="#2B1A0E" stroke-width="3" fill="none" stroke-linecap="round" opacity=".4"/>`;
+  if(F.includes("whiskers"))front+=`<path d="M40 76 h-16 M40 82 l-14 4 M80 76 h16 M80 82 l14 4" stroke="#2B1A0E" stroke-width="2"/>`;
+ } else front+=`<text x="60" y="76" text-anchor="middle" font-size="34" font-weight="900" fill="var(--textSecondary)">?</text>`;
+ const z=sleep?`<g class="z"><text x="92" y="30" font-size="18" font-weight="900" fill="var(--textSecondary)">z</text></g>`:"";
+ return `<svg viewBox="0 0 120 120" aria-hidden="true">${disc?`<circle cx="60" cy="60" r="58" fill="var(--surfaceSunk)"/>`:""}<g>${back}${head}${front}</g>${z}</svg>`;
+}
+function animalEl(id,o={}){const cls=o.sleep?"sleep":(o.still?"":"bob");return `<div class="animal ${cls}">${animalSVG(id,o)}</div>`}
+
+const SEVEN=["frog","flamingo","bear","giraffe","duck","grasshopper","crocodile"];
+const S={view:"both",theme:"light",ts:"default",motion:"full",speed:1,voice:"on",
+ stack:["home"],sheet:"safety",sheetLocked:true,alert:null,
+ settings:{space:"big",perDay:2,music:true,seen:false},
+ stickers:new Set(SEVEN),finishedToday:0,lastSession:[],
+ session:null,card:{phase:"ready",left:20,soundOff:false},
+ allDone:null,gate:{phase:"hold",a:12,b:7,input:"",msg:"",shake:false,held:0},wiggle:null};
+
+function newSession(){
+ const pool=MOVES.filter(m=>S.settings.space==="big"||!m.big);
+ const moves=GROUPS.map(g=>{let c=pool.filter(m=>m.group===g&&!S.lastSession.includes(m.id));if(!c.length)c=pool.filter(m=>m.group===g);return c[Math.floor(Math.random()*c.length)].id});
+ for(let i=moves.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[moves[i],moves[j]]=[moves[j],moves[i]]}
+ return {moves,idx:0,results:[]};
+}
+let parade=newSession().moves;
+
+let ac;
+function cheerSound(){if(S.voice!=="on")return;try{ac=ac||new AudioContext();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4)})}catch(e){}}
+function say(t){if(S.voice!=="on"||!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-IN";u.rate=.95;u.pitch=1.15;speechSynthesis.speak(u)}
+
+const topScreen=()=>S.stack[S.stack.length-1];
+const statusbar=p=>p==="ios"?`<div class="island"></div><div class="statusbar"><span>9:41</span><span>▂▄▆ ▮</span></div>`:`<div class="punch"></div><div class="statusbar"><span>9:41</span><span>▼ ◢ ▮</span></div>`;
+const navbar=(p,title)=>p==="ios"
+ ?`<div class="navbar"><button class="iconbtn back" data-act="back" aria-label="Back to Hop Along"><span style="font-size:28px;line-height:0">‹</span> Hop Along</button><div class="title">${title}</div></div>`
+ :`<div class="navbar"><button class="iconbtn" data-act="back" aria-label="Back"><span style="font-size:24px">←</span></button><div class="title">${title}</div></div>`;
+const padTop=p=>`<div class="pad-top-${p}"></div>`;
+
+function scrHome(p){
+ const resting=S.finishedToday>=S.settings.perDay;
+ const names=parade.map(id=>M[id].name.toLowerCase()).join(", ");
+ return `${padTop(p)}<div class="body">
+  <div style="display:flex;justify-content:flex-end"><button class="textbtn t-callout" data-act="gate">Grown-ups</button></div>
+  <h1 class="home-title t-largeTitle" style="margin:0">Hop Along</h1>
+  <div class="parade" role="img" aria-label="Today's animals: ${names}">${parade.map(id=>animalEl(id,{sleep:resting})).join("")}</div>
+  <div class="home-mid">
+   ${resting?`<div class="restmsg"><p class="t-headline" style="margin:0 0 6px">The animals are resting. Come back tomorrow.</p>${S.settings.perDay>1?`<p class="t-body" style="margin:0;color:var(--textSecondary)">You did all of today's moves.</p>`:""}</div>`
+     :`<button class="cbtn go t-largeTitle" data-act="go" aria-label="Go, start today's moves">Go</button>`}
+   <button class="cbtn pill secondary t-headline" data-act="push" data-arg="stickers" aria-label="Stickers, ${S.stickers.size} earned"><span style="width:32px;height:32px;display:inline-block">${animalSVG("frog",{disc:false})}</span>Stickers <span class="badge">${S.stickers.size}</span></button>
+  </div></div>`;
+}
+function ring(frac,stroke){const r=44,C=2*Math.PI*r;return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--ringTrack)" stroke-width="9"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${stroke}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg>`}
+function scrMove(p){
+ const s=S.session,m=M[s.moves[s.idx]],c=S.card;
+ const dots=s.moves.map((_,i)=>{const r=s.results[i];if(r==="done")return `<span class="dot done">✓</span>`;if(r==="skipped")return `<span class="dot skipped">–</span>`;if(i===s.idx)return `<span class="dot current"></span>`;return `<span class="dot"></span>`}).join("");
+ let centre;
+ if(c.phase==="ready")centre=`<button class="cbtn startbtn t-headline" data-act="start" aria-label="Start, 20 seconds">Start</button>`;
+ else if(c.phase==="moving")centre=`<div class="t-display" aria-hidden="true">${Math.ceil(c.left)}</div>`;
+ else if(c.phase==="paused")centre=`<span class="t-caption paused">Paused</span><button class="cbtn startbtn t-headline" data-act="start" aria-label="Start, ${Math.ceil(c.left)} seconds left">Start</button><span class="t-headline">${Math.ceil(c.left)}</span>`;
+ else centre=`<div class="welldone t-title burst">Well done</div>`;
+ const frac=c.phase==="finished"?1:c.left/20;
+ return `${padTop(p)}<div class="body">
+  <div class="mc-top"><button class="stopbtn t-callout" data-act="stop" aria-label="Stop today's moves">Stop</button><div class="dots" role="img" aria-label="Move ${s.idx+1} of 5">${dots}</div><span style="width:72px"></span></div>
+  ${c.soundOff&&s.idx===0?`<div class="banner t-callout" role="status"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="flex:none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="var(--accent)" stroke="var(--text)" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10" stroke="var(--text)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>Turn the sound up so you can hear the animals.</div>`:""}
+  <div class="mc-animal">${animalEl(m.id,{still:c.phase==="paused"})}</div>
+  <p class="prompt t-title">${m.prompt}</p>
+  <div class="ringwrap" role="timer" aria-label="${Math.ceil(c.left/5)*5} seconds left">${ring(frac,c.phase==="finished"?"var(--sun)":"var(--ringFill)")}<div class="ringcentre">${centre}</div></div>
+  <div class="skiprow">${c.phase!=="finished"?`<button class="cbtn pill secondary t-headline" data-act="skip" aria-label="Skip this move">Skip</button>`:`<span style="height:72px"></span>`}</div>
+ </div>`;
+}
+function scrAllDone(p){
+ const a=S.allDone;let mid;
+ if(a.kind==="earned"){const m=M[a.sticker];mid=`<div class="sticker-big pop" role="img" aria-label="${m.name} sticker">${animalSVG(m.id)}</div><p class="t-headline" style="margin:0">You got the ${m.name} sticker</p>${a.full?`<p class="t-body" style="margin:0">Your sticker book is full.</p>`:""}`}
+ else if(a.kind==="few")mid=`<div class="wave">${a.moves.map(id=>animalEl(id)).join("")}</div><p class="t-headline" style="margin:0">Good try. Try again later for a sticker.</p>`;
+ else mid=`<div class="circle30 burst" role="img" aria-label="All 30 stickers">${MOVES.map((m,i)=>{const t=i/30*2*Math.PI;return `<div class="animal" style="left:${110+105*Math.cos(t)}px;top:${110+105*Math.sin(t)}px">${animalSVG(m.id)}</div>`}).join("")}</div><p class="t-headline" style="margin:0">Sticker book complete. You have all 30 animals.</p>`;
+ return `${padTop(p)}<div class="body"><div class="ad"><h1 class="t-largeTitle" style="margin:0">Well done</h1>${mid}</div><button class="cbtn pill full t-headline" data-act="bye" aria-label="Bye, back to home">Bye</button></div>`;
+}
+function scrStickers(p){
+ const n=S.stickers.size;
+ return `${navbar(p,"Sticker book")}<div class="body">
+  <p class="t-callout" style="margin:4px 0;color:var(--textSecondary)">${n} of 30</p>
+  ${n===0?`<p class="t-body" style="margin:4px 0">No stickers yet. Do today's moves to get one.</p>`:""}
+  ${n===30?`<p class="t-headline" style="margin:4px 0">All 30 animals. Well done.</p>`:""}
+  <div class="grid">${MOVES.map(m=>{const has=S.stickers.has(m.id);return `<button class="cell ${S.wiggle===m.id?"wiggle":""}" data-act="cell" data-arg="${m.id}" aria-label="${has?m.name+" sticker":"Not earned yet"}">${has?animalEl(m.id,{still:true}):`<div class="animal">${animalSVG(m.id,{silhouette:true})}</div>`}<span class="t-caption">${has?m.name:""}</span></button>`}).join("")}</div>
+ </div>`;
+}
+const seg=(name,key,opts)=>`<div class="seg" role="radiogroup" aria-label="${name}">${opts.map(([v,l])=>`<button role="radio" aria-checked="${S.settings[key]==v}" data-act="set" data-arg="${key}:${v}" class="t-callout">${l}</button>`).join("")}</div>`;
+function scrParent(p){
+ return `${navbar(p,"Grown-ups")}<div class="body">
+  <div class="group"><h3 class="t-caption">Space</h3><div class="card">${seg("Space","space",[["small","Small room"],["big","Big room or outdoors"]])}</div><p class="helper t-caption">Small room leaves out running and big jumps.</p></div>
+  <div class="group"><h3 class="t-caption">Today's moves</h3><div class="card"><div class="row t-callout" style="cursor:default">Sessions per day</div>${seg("Sessions per day","perDay",[[1,"1"],[2,"2"],[3,"3"]])}</div><p class="helper t-caption">After this many, the animals rest until tomorrow.</p></div>
+  <div class="group"><h3 class="t-caption">Sound</h3><div class="card"><div class="row t-callout" style="cursor:default"><span id="mlab-${p}">Music during moves</span><button class="sw" role="switch" aria-checked="${S.settings.music}" aria-labelledby="mlab-${p}" data-act="music"></button></div></div></div>
+  <div class="group"><h3 class="t-caption">Safety</h3><div class="card"><button class="row t-callout" data-act="safetyFromParent">Read the safety note <span aria-hidden="true">›</span></button></div></div>
+  <div class="group"><h3 class="t-caption">Progress</h3><div class="card"><button class="row t-callout destructive" data-act="askDelete">Delete all progress</button></div></div>
+  <p class="footer t-caption">No data leaves this phone. No accounts, no ads.</p>
+ </div>`;
+}
+const ICON={
+ floor:`<svg viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="34" width="48" height="12" rx="4" fill="var(--surfaceSunk)" stroke="var(--text)" stroke-width="2.5"/><path d="M14 28 l6 -6 M42 28 l-6 -6 M28 26 v-10" stroke="var(--accentEdge)" stroke-width="3" stroke-linecap="round"/></svg>`,
+ phone:`<svg viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="40" width="44" height="6" rx="2" fill="var(--accentEdge)"/><rect x="20" y="10" width="16" height="30" rx="3" fill="var(--surface)" stroke="var(--text)" stroke-width="2.5"/><circle cx="28" cy="25" r="5" fill="var(--accent)"/></svg>`,
+ near:`<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="18" cy="14" r="7" fill="var(--accent)" stroke="var(--text)" stroke-width="2.5"/><path d="M18 21 v20 M10 30 h16 M18 41 l-6 10 M18 41 l6 10" stroke="var(--text)" stroke-width="2.5" stroke-linecap="round"/><circle cx="40" cy="26" r="5" fill="var(--sun)" stroke="var(--text)" stroke-width="2.5"/><path d="M40 31 v12 M34 36 h12 M40 43 l-4 8 M40 43 l4 8" stroke="var(--text)" stroke-width="2.5" stroke-linecap="round"/></svg>`};
+function sheetSafety(p){
+ const locked=S.sheetLocked;
+ return `<div class="scrim" ${locked?"":`data-act="closeSheet"`} aria-hidden="true"></div>
+ <div class="sheet" role="dialog" aria-modal="true" aria-label="Before you start">
+  ${locked?`<div style="height:${p==="android"?16:8}px"></div>`:`<div class="grabber" aria-hidden="true"></div>`}
+  <div class="scroll">
+   <h2 class="t-title" style="margin:8px 0 4px">Before you start</h2>
+   <div class="safety-line">${ICON.floor}<span class="t-headline">Clear a space.</span></div>
+   <div class="safety-line">${ICON.phone}<span class="t-headline">Prop the phone up.</span></div>
+   <div class="safety-line">${ICON.near}<span class="t-headline">Stay nearby.</span></div>
+   <p class="small t-callout">Every move is safe on a hard floor with bare feet or socks with grip.</p>
+  </div>
+  <button class="cbtn pill full t-headline" data-act="safetyOk" style="flex:none;margin-top:12px">OK</button>
+ </div>`;
+}
+function sheetGate(p){
+ const g=S.gate,C=2*Math.PI*48;let inner;
+ if(g.phase==="hold"||g.phase==="early"){
+  inner=`<p class="t-body center" style="margin:16px 0 0">Press and hold for 3 seconds</p>
+   <button class="hold" data-hold="1" aria-label="Press and hold for 3 seconds"><svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="48" fill="none" stroke="var(--ringTrack)" stroke-width="7"/><circle class="holdArc" cx="52" cy="52" r="48" fill="none" stroke="var(--ringFill)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-g.held)}"/></svg><svg viewBox="0 0 40 40" style="position:relative;width:40px;height:40px;transform:none;inset:auto" aria-hidden="true"><path d="M12 22 V10 a2.5 2.5 0 0 1 5 0 V20 V7 a2.5 2.5 0 0 1 5 0 V20 V9 a2.5 2.5 0 0 1 5 0 V22 a10 10 0 0 1 -20 4 l-3 -6 a2.5 2.5 0 0 1 4 -2z" fill="var(--accent)" stroke="var(--text)" stroke-width="2"/></svg></button>
+   ${g.phase==="early"?`<p class="t-callout center" role="status" style="color:var(--textSecondary)">Keep holding for 3 seconds.</p>`:""}`;
+ } else {
+  inner=`<p class="t-headline center ${g.shake?"shake":""}" style="margin:12px 0 0">What is ${g.a} + ${g.b}?</p>
+   ${g.msg?`<p class="t-callout center" role="status" style="margin:4px 0;color:var(--textSecondary)">${g.msg}</p>`:""}
+   <div class="answer t-title" aria-live="polite" aria-label="Your answer">${g.input||"&nbsp;"}</div>
+   <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key t-headline" data-act="key" data-arg="${n}">${n}</button>`).join("")}<button class="key t-callout" data-act="key" data-arg="del" aria-label="Delete">⌫</button><button class="key t-headline" data-act="key" data-arg="0">0</button><button class="key t-callout" data-act="check" style="background:var(--accent);color:var(--onAccent);font-weight:800">Check</button></div>`;
+ }
+ return `<div class="scrim" data-act="closeSheet" aria-hidden="true"></div>
+ <div class="sheet" role="dialog" aria-modal="true" aria-label="For grown-ups"><div class="grabber" aria-hidden="true"></div>
+  <div class="sheethead"><h2 class="t-headline" style="margin:0">For grown-ups</h2><button class="textbtn t-callout" data-act="closeSheet">Close</button></div>
+  <div class="scroll">${inner}</div></div>`;
+}
+function alertHTML(p){
+ const A=S.alert==="stop"?{t:"Stop today's moves?",b:"Moves you finished are kept.",btns:[["Keep moving","keepMoving","def"],["Stop","confirmStop","danger"]]}
+  :{t:"Delete all progress?",b:"All stickers will be removed. This cannot be undone.",btns:[["Cancel","closeAlert","def"],["Delete","confirmDelete","danger"]]};
+ const btns=A.btns.map(([l,a,c])=>`<button data-act="${a}" class="${c}">${l}</button>`).join("");
+ return `<div class="scrim" style="z-index:25" aria-hidden="true"></div><div class="alert" role="alertdialog" aria-modal="true" aria-label="${A.t}">${p==="ios"?`<div class="ab"><h4>${A.t}</h4><p>${A.b}</p></div><div class="btns">${btns}</div>`:`<h4>${A.t}</h4><p>${A.b}</p><div class="btns">${btns}</div>`}</div>`;
+}
+function frame(p){
+ const t=topScreen();
+ const scr={home:scrHome,"move-card":scrMove,"all-done":scrAllDone,stickers:scrStickers,parent:scrParent}[t](p);
+ const sheet=S.sheet==="safety"?sheetSafety(p):S.sheet==="gate"?sheetGate(p):"";
+ return `<div class="device ${p} theme-${S.theme} ts-${S.ts} ${S.ts==="largest"?"big":""} ${S.motion==="reduce"?"reduce":""}" data-platform="${p}">
+  ${statusbar(p)}<section class="screen ${S.sheet&&p==="ios"?"behind":""}" data-screen="${t}" aria-label="${t}">${scr}</section>
+  ${S.sheet?`<section data-screen="${S.sheet==="safety"?"safety-note":"parent-gate"}">${sheet}</section>`:""}
+  ${S.alert?`<section data-screen="${S.alert==="stop"?"stop-confirm":"delete-confirm"}">${alertHTML(p)}</section>`:""}
+  <div class="homeind"></div></div>`;
+}
+function render(){
+ const st=document.getElementById("stage"),plats=S.view==="both"?["ios","android"]:[S.view];
+ st.className="stage "+S.view;
+ st.innerHTML=plats.map(p=>`<div class="col"><h2>${p==="ios"?"iOS":"Android"}</h2>${frame(p)}<button class="sys" data-act="back">${p==="ios"?"Edge swipe back":"◁ System back"}</button></div>`).join("");
+ document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(S[b.dataset.tool]==b.dataset.v)));
+ syncPickers();
+}
+
+let tick=null;
+const stopTick=()=>{clearInterval(tick);tick=null};
+function startTick(){stopTick();tick=setInterval(()=>{if(S.card.phase!=="moving"||S.alert)return;S.card.left=Math.max(0,S.card.left-.25*S.speed);if(S.card.left<=0){finishMove();return}updateRing()},250)}
+function updateRing(){document.querySelectorAll('[data-screen="move-card"] .ringwrap').forEach(w=>{const c=w.querySelectorAll("circle")[1],C=2*Math.PI*44;c.setAttribute("stroke-dashoffset",C*(1-S.card.left/20));const d=w.querySelector(".t-display");if(d)d.textContent=Math.ceil(S.card.left);w.setAttribute("aria-label",`${Math.ceil(S.card.left/5)*5} seconds left`)})}
+function finishMove(){stopTick();S.card.phase="finished";S.session.results[S.session.idx]="done";cheerSound();render();setTimeout(nextMove,2000)}
+function nextMove(){const s=S.session;if(!s||topScreen()!=="move-card")return;if(s.idx>=4){endSession();return}s.idx++;S.card={phase:"ready",left:20,soundOff:false};render();say(M[s.moves[s.idx]].prompt)}
+function endSession(){
+ const s=S.session,done=s.moves.filter((_,i)=>s.results[i]==="done");
+ S.lastSession=s.moves;S.finishedToday++;
+ if(S.stickers.size>=30)S.allDone={kind:"complete"};
+ else if(done.length<3)S.allDone={kind:"few",moves:s.moves};
+ else{const pick=done.find(id=>!S.stickers.has(id))||MOVES.map(m=>m.id).find(id=>!S.stickers.has(id));S.stickers.add(pick);S.allDone={kind:"earned",sticker:pick,full:S.stickers.size===30}}
+ S.session=null;S.stack=["home","all-done"];render();
+ const a=S.allDone;say(a.kind==="earned"?`You got the ${M[a.sticker].name.toLowerCase()} sticker`:a.kind==="few"?"Good try. Try again later for a sticker.":"Sticker book complete. You have all 30 animals.");
+ parade=newSession().moves;
+}
+function newGateSum(){S.gate.a=10+Math.floor(Math.random()*10);S.gate.b=2+Math.floor(Math.random()*8);S.gate.input=""}
+const ACT={
+ go(){if(S.finishedToday>=S.settings.perDay)return;S.session=newSession();S.session.moves=parade.slice();S.card={phase:"ready",left:20,soundOff:S.card.soundOff};S.stack.push("move-card");render();say(M[S.session.moves[0]].prompt)},
+ push(a){S.stack.push(a);render()},
+ back(){if(S.alert){S.alert=null;render();return}if(S.sheet){if(!S.sheetLocked){S.sheet=null;render()}return}const t=topScreen();if(t==="move-card"){ACT.stop();return}if(t==="all-done"){ACT.bye();return}if(S.stack.length>1){S.stack.pop();render()}},
+ start(){S.card.phase="moving";render();startTick()},
+ skip(){stopTick();S.session.results[S.session.idx]="skipped";nextMove()},
+ stop(){if(S.card.phase==="moving"){stopTick();S.card.phase="paused"}S.alert="stop";render()},
+ keepMoving(){S.alert=null;render()},
+ confirmStop(){S.alert=null;stopTick();S.session=null;S.stack=["home"];render()},
+ bye(){S.stack=["home"];S.allDone=null;render()},
+ cell(id){if(S.stickers.has(id))say(M[id].name);S.wiggle=id;render();setTimeout(()=>{S.wiggle=null},400)},
+ gate(){S.sheet="gate";S.sheetLocked=false;S.gate={phase:"hold",a:12,b:7,input:"",msg:"",held:0};render()},
+ closeSheet(){if(S.sheetLocked)return;S.sheet=null;render()},
+ safetyOk(){S.settings.seen=true;S.sheet=null;S.sheetLocked=false;render()},
+ safetyFromParent(){S.sheet="safety";S.sheetLocked=false;render()},
+ key(k){const g=S.gate;g.shake=false;if(k==="del")g.input=g.input.slice(0,-1);else if(g.input.length<3)g.input+=k;render()},
+ check(){const g=S.gate;if(Number(g.input)===g.a+g.b){S.sheet=null;S.stack.push("parent");render()}else{newGateSum();g.msg="Not quite. Try this one.";g.shake=true;render()}},
+ set(arg){const [k,v]=arg.split(":");S.settings[k]=k==="perDay"?Number(v):v;if(k==="space")parade=newSession().moves;render()},
+ music(){S.settings.music=!S.settings.music;render()},
+ askDelete(){S.alert="delete";render()},
+ closeAlert(){S.alert=null;render()},
+ confirmDelete(){S.alert=null;S.stickers.clear();S.finishedToday=0;S.lastSession=[];S.settings.seen=false;S.stack=["home"];S.sheet="safety";S.sheetLocked=true;render()}
+};
+document.addEventListener("click",e=>{
+ const tool=e.target.closest("[data-tool]");
+ if(tool){const k=tool.dataset.tool,v=tool.dataset.v;S[k]=k==="speed"?Number(v):v;render();return}
+ const b=e.target.closest("[data-act]");if(b&&ACT[b.dataset.act])ACT[b.dataset.act](b.dataset.arg);
+});
+let holdT=null,holdStart=0;
+function holdTick(){const g=S.gate;g.held=Math.min(1,(performance.now()-holdStart)/3000);
+ document.querySelectorAll(".holdArc").forEach(c=>{const C=2*Math.PI*48;c.setAttribute("stroke-dashoffset",C*(1-g.held))});
+ if(g.held>=1){holdT=null;g.phase="sum";g.held=0;newGateSum();g.msg="";render()}else holdT=requestAnimationFrame(holdTick)}
+const holdBegin=()=>{holdStart=performance.now();holdT=requestAnimationFrame(holdTick)};
+const holdEnd=()=>{if(holdT){cancelAnimationFrame(holdT);holdT=null;S.gate.held=0;S.gate.phase="early";render()}};
+document.addEventListener("pointerdown",e=>{if(e.target.closest("[data-hold]")){e.preventDefault();holdBegin()}});
+document.addEventListener("pointerup",holdEnd);
+document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("[data-hold]")&&(e.key===" "||e.key==="Enter")&&!holdT&&!e.repeat){e.preventDefault();holdBegin()}});
+document.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")holdEnd()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&S.card.phase==="moving"){stopTick();S.card.phase="paused";render()}});
+
+const STATES={
+ "home":{"first-run":"First run (safety note on top)",ready:"Ready",resting:"Resting (limit reached)","resting-1":"Resting, 1 per day"},
+ "safety-note":{"first-run":"First run (cannot dismiss)","from-parent":"From Grown-ups (dismissible)"},
+ "move-card":{ready:"Ready",moving:"Moving",finished:"Finished",paused:"Paused (background / call)","sound-off":"Sound off banner",last:"Move 5, mixed results"},
+ "stop-confirm":{open:"Alert open"},
+ "all-done":{earned:"Sticker earned",few:"Under 3 done",complete:"Sticker book complete","full-now":"Just filled the book"},
+ "stickers":{empty:"Empty",some:"Some (7)",all:"All 30"},
+ "parent-gate":{hold:"Hold",early:"Released early",sum:"Sum",wrong:"Wrong answer"},
+ "parent":{content:"Content"},
+ "delete-confirm":{open:"Alert open"}
+};
+let curScreen="home",curState="first-run";
+function syncPickers(){const ss=document.getElementById("screenSel"),st=document.getElementById("stateSel");
+ if(!ss.options.length)ss.innerHTML=Object.keys(STATES).map(k=>`<option>${k}</option>`).join("");
+ ss.value=curScreen;st.innerHTML=Object.entries(STATES[curScreen]).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");st.value=curState}
+function baseReset(){stopTick();S.alert=null;S.sheet=null;S.sheetLocked=false;S.finishedToday=0;S.settings.perDay=2;S.stickers=new Set(SEVEN)}
+function freshCard(i=0,results=[]){S.session=newSession();S.session.moves=parade.slice();S.session.idx=i;S.session.results=results;S.card={phase:"ready",left:20,soundOff:false};S.stack=["home","move-card"]}
+function applyState(screen,state){
+ curScreen=screen;curState=state;baseReset();
+ switch(screen){
+  case "home":S.stack=["home"];if(state==="resting")S.finishedToday=2;if(state==="resting-1"){S.settings.perDay=1;S.finishedToday=1}if(state==="first-run"){S.sheet="safety";S.sheetLocked=true}break;
+  case "safety-note":S.stack=state==="from-parent"?["home","parent"]:["home"];S.sheet="safety";S.sheetLocked=state==="first-run";break;
+  case "move-card":freshCard();if(state==="moving"){S.card.phase="moving";S.card.left=14;setTimeout(startTick,0)}if(state==="finished"){S.card.phase="finished";S.session.results[0]="done"}if(state==="paused"){S.card.phase="paused";S.card.left=11}if(state==="sound-off")S.card.soundOff=true;if(state==="last")freshCard(4,["done","skipped","done","done"]);break;
+  case "stop-confirm":freshCard(2,["done","skipped"]);S.card.phase="paused";S.card.left=9;S.alert="stop";break;
+  case "all-done":S.stack=["home","all-done"];if(state==="earned")S.allDone={kind:"earned",sticker:"kangaroo",full:false};if(state==="few")S.allDone={kind:"few",moves:parade};if(state==="complete"){MOVES.forEach(m=>S.stickers.add(m.id));S.allDone={kind:"complete"}}if(state==="full-now"){MOVES.forEach(m=>S.stickers.add(m.id));S.allDone={kind:"earned",sticker:"zebra",full:true}}break;
+  case "stickers":S.stack=["home","stickers"];if(state==="empty")S.stickers.clear();if(state==="all")MOVES.forEach(m=>S.stickers.add(m.id));break;
+  case "parent-gate":S.stack=["home"];S.sheet="gate";S.gate={phase:state==="wrong"?"sum":state,a:14,b:6,input:"",msg:state==="wrong"?"Not quite. Try this one.":"",held:0,shake:state==="wrong"};break;
+  case "parent":S.stack=["home","parent"];break;
+  case "delete-confirm":S.stack=["home","parent"];S.alert="delete";break;
+ }
+ render();
+}
+document.getElementById("screenSel").addEventListener("change",e=>{const s=e.target.value;applyState(s,Object.keys(STATES[s])[0])});
+document.getElementById("stateSel").addEventListener("change",e=>applyState(curScreen,e.target.value));
+render();
+</script>
+</body>
+</html>

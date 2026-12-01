@@ -27,7 +27,7 @@ shapes 3:1.
 | sun | #FFC93C | #FFD25E | finished ring burst, "Well done", earned-sticker glow | onAccent 10.9 / 12.8 |
 | success | #2E7D32 | #7BD88F | done tick in progress dots | 4.9 / 10.5 |
 | destructive | #C62828 | #FF8A80 | Delete all progress, Stop in alert | 5.3 / 8.0 |
-| silhouette | #E3D3C0 | #4A3A2C | unearned sticker shapes (always with "?" glyph) | — |
+| silhouette | #E3D3C0 | #5E4A38 | unearned sticker shapes (always with "?" glyph) | — |
 
 Animal art uses its own fixed palette (fur, beak, spots) drawn on the
 surfaceSunk sun disc so it reads in both modes; outlines are text colour.
@@ -72,7 +72,7 @@ fades, the ring still empties.
 
 | Component | Spec |
 | --- | --- |
-| GoButton | 120 pt circle, accent fill, accentEdge lip, "Go" largeTitle onAccent |
+| GoButton | 168 pt circle with a 14 pt ringTrack halo, accent fill, accentEdge lip, "Go" largeTitle onAccent |
 | ChildButton | pill, min height 72, accent fill + lip; secondary variant is surface fill with accentEdge border (Skip) |
 | CountdownRing | 72% of screen width, 20 pt stroke, ringFill over ringTrack; centre holds Start (96 pt circle) or the seconds in display |
 | ProgressDots | 5 dots 16 pt; done = success fill + tick, skipped = hollow + dash, current = 24 pt accent ring |

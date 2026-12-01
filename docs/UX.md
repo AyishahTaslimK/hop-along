@@ -68,7 +68,7 @@ UX:
   - Button "Grown-ups"
   - Resting "The animals are resting. Come back tomorrow."
   - Resting second line (only if sessionsPerDay > 1) "You did all of today's moves."
-- Accessibility: parade is one decorative image, label "Today's animals: frog, flamingo, bear, giraffe, duck". Go 120 pt circle. Grown-ups 44 pt.
+- Accessibility: parade is one decorative image, label "Today's animals: frog, flamingo, bear, giraffe, duck". Go 168 pt circle. Grown-ups 44 pt.
 
 ### move-card
 
