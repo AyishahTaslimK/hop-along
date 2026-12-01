@@ -134,19 +134,13 @@
 
 ## 9. Open questions
 
-| Question | My default |
-| --- | --- |
-| Bundle id prefix com.sixthhat? | Yes |
-| Move length: 20 s for all, or shorter for balance moves? | 20 s for all |
-| Animations: hand-drawn frames or simple rigged vector animals? | Simple vector animals with 2–3 frame loops, drawn by the agent |
-| Use the motion sensor to count hops? | No in v1 |
-| Background music during a move? | Yes, one cheerful loop, can be turned off in parent corner |
+None. All resolved in section 11.
 
 ## 10. Milestones
 
 | Milestone | Goal | Requirements | Demo: done when |
 | --- | --- | --- | --- |
-| **M0 Setup** | Scaffold, design tokens from DESIGN.md, test helper (in-memory data, fake audio, fake wake lock, fixed clock), one passing test | None | App launches on an iOS simulator and an Android emulator; tests and lint pass |
+| **M0 Setup** | Scaffold, design tokens from DESIGN.md, test helper (in-memory data, fake audio, fake wake lock, fixed clock), one passing test | None | App launches on an Android emulator (iOS simulator deferred: no Mac); tests and lint pass |
 | **M1 Core loop** | A session of five timed moves ending in a sticker that is kept | FR-2, FR-3, FR-4, FR-5, FR-6 | Do five moves, earn a sticker, kill the app, reopen: sticker still there |
 | **M2 First run & parent corner** | Safety note, gate, delete, all states | FR-1, FR-8, FR-10 | A new parent sees the note, a child finishes a session without help, parent deletes progress |
 | **M3 Limits & space** | Daily rest and space setting | FR-7, FR-9 | Small-room setting removes running moves; after two sessions the animals rest |
@@ -157,8 +151,28 @@
 
 ## 11. Decisions
 
+Confirmed 2026-12-01. Earlier text in this PRD is updated to match.
+
 | Question | Decision | Source |
 | --- | --- | --- |
+| iOS on a Windows-only machine | Build shared Flutter code with iOS config; verify on Android emulator; iOS-only checks go to docs/deferred/ until a Mac is available | User |
+| Accounts and devices on hand | Real Android phone: yes. Apple Developer: no. Play Console: no. Real iPhone: no | User |
+| Animations, music, cheer | Agent draws simple bold vector animals (2–3 frame loops, in code) and synthesizes the music loop and cheer by script; replaceable later | User |
+| Stack | Flutter, Riverpod, go_router, local storage only | Accepted default |
+| Bundle id prefix com.sixthhat? | Yes: com.sixthhat.hopalong | Accepted default |
+| Move length | 20 s for all moves | Accepted default |
+| Motion sensor hop counting | No in v1 | Accepted default |
+| Move catalogue | 30 moves = 30 different animals, 6 per skill group, at most 2 big-space moves per group so small-room sessions still cover all 5 groups | Accepted default |
+| Which sticker is earned | An unowned animal from a move done that session, else any unowned animal; when all 30 are owned, all-done says "Sticker book complete!" and gives no new sticker | Accepted default |
+| Resume after background pause | Tapping Start resumes the remaining time | Accepted default |
+| What counts toward the daily limit | Only finished sessions (reached all-done); a killed session keeps its done moves but is abandoned | Accepted default |
+| Sessions per day choices | 1, 2 (default) or 3 | Accepted default |
+| Background music | One cheerful loop, on by default, on/off toggle in parent corner | Accepted default |
+| Parent gate sum | Two-number addition answered on a number pad (e.g. 12 + 7) | Accepted default |
+| "Turn the sound up" trigger | Shown when media volume is 0 (iOS silent switch cannot be detected) | Accepted default |
+| Spoken prompts | On-device TTS, English (India) voice; prompt text shown too | Accepted default |
+| Orientation and theme | Portrait only; light and dark mode | Accepted default |
+| Brand colour | Warm sunny orange | Accepted default |
 
 ## Glossary (optional)
 
