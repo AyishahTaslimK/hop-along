@@ -51,7 +51,7 @@
 | all-done | Push after 5th move | End the session | New sticker, "Well done" and one Bye button | Sticker book complete |
 | stickers | Push from home | See animals earned | Grid of 30 animals, earned ones in colour | Empty |
 | parent-gate | Sheet | Keep children out of settings | Hold 3 s, then a sum | Wrong answer |
-| parent | Push after gate | Settings | Space (small room / big room or outdoors), sessions per day, safety note, delete progress | None |
+| parent | Push after gate | Settings | Space (small room / big room or outdoors), sessions per day (1, 2 or 3), music on/off, safety note, delete progress | None |
 
 - **Navigation:** No tabs. home → move-card ×5 → all-done → home.
 - **Look:** bouncy, bold, sunny · Brand colour: agent proposes (warm orange family) · Platform feel: one shared design
