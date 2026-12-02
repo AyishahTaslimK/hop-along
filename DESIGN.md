@@ -27,10 +27,16 @@ shapes 3:1.
 | sun | #FFC93C | #FFD25E | finished ring burst, "Well done", earned-sticker glow | onAccent 10.9 / 12.8 |
 | success | #2E7D32 | #7BD88F | done tick in progress dots | 4.9 / 10.5 |
 | destructive | #C62828 | #FF8A80 | Delete all progress, Stop in alert | 5.3 / 8.0 |
-| silhouette | #E3D3C0 | #5E4A38 | unearned sticker shapes (always with "?" glyph) | — |
+| silhouette | #D6C0A6 | #5E4A38 | unearned sticker shapes (always with "?" glyph) | — |
 
-Animal art uses its own fixed palette (fur, beak, spots) drawn on the
-surfaceSunk sun disc so it reads in both modes; outlines are text colour.
+Animal art: full-body, flat vector characters with a 2.6 pt #2B1A0E
+outline, big eyes with a highlight, pink cheeks, a lighter belly, and a
+soft ground shadow. Each has its own fixed palette and is drawn on the
+surfaceSunk sun disc so it reads in both modes. Source of truth:
+`tools/animal-art.js`; `node tools/build-art.js` writes
+`assets/animals/<id>_1.svg`, `<id>_2.svg` and `<id>_sleep.svg` (static
+colours, for flutter_svg) and refreshes the prototype. Never hand-edit the
+SVGs.
 
 ## Type
 
