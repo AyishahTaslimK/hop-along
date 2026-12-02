@@ -1,9 +1,36 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import '../../../core/clock/clock.dart';
 import '../../../core/storage/doc_store.dart';
+import '../../moves/domain/moves.dart';
 import '../domain/progress_doc.dart';
+import '../domain/sticker_rule.dart';
+
+/// What a finished session earned.
+class FinishOutcome {
+  const FinishOutcome({
+    required this.sticker,
+    required this.doneCount,
+    required this.bookWasComplete,
+    required this.bookNowComplete,
+    required this.animalIds,
+  });
+
+  /// Animal id of the new sticker, or null.
+  final String? sticker;
+  final int doneCount;
+
+  /// All 30 animals were owned before this session.
+  final bool bookWasComplete;
+
+  /// This session's sticker was number 30.
+  final bool bookNowComplete;
+
+  /// The session's five animals, for the too-few screen.
+  final List<String> animalIds;
+}
 
 /// Loads and saves the [ProgressDoc]. Every change updates the in-memory
 /// doc first, then saves through one writer queue. A failed save throws
@@ -18,6 +45,7 @@ class ProgressRepository {
   ProgressDoc _doc = const ProgressDoc();
   bool _loaded = false;
   Future<void> _queue = Future.value();
+  final Map<String, FinishOutcome> _outcomes = {};
 
   ProgressDoc get doc => _doc;
   Stream<ProgressDoc> get changes => _changes.stream;
@@ -79,6 +107,51 @@ class ProgressRepository {
         );
       }),
     );
+  }
+
+  /// The outcome of a session that was finished, even if its save failed.
+  FinishOutcome? outcomeFor(String sessionId) => _outcomes[sessionId];
+
+  /// Ends a session: finishedAt and the sticker (if any) go in ONE save.
+  /// Calling it again for the same session changes nothing.
+  Future<FinishOutcome> finishSession(String sessionId, Random random) async {
+    final known = _outcomes[sessionId];
+    if (known != null) return known;
+    final session = _doc.sessions.firstWhere((s) => s.id == sessionId);
+    final done = [
+      for (final m in session.moves)
+        if (m.result == MoveResult.done) m.moveId,
+    ];
+    final owned = {for (final s in _doc.stickers) s.animalId};
+    final sticker = StickerRule.pick(done, owned, random);
+    final outcome = FinishOutcome(
+      sticker: sticker,
+      doneCount: done.length,
+      bookWasComplete: owned.length >= kMoves.length,
+      bookNowComplete: sticker != null && owned.length + 1 >= kMoves.length,
+      animalIds: [for (final m in session.moves) m.moveId],
+    );
+    _outcomes[sessionId] = outcome;
+    final finished = _withSession(
+      sessionId,
+      (s) => Session(
+        id: s.id,
+        localDate: s.localDate,
+        moves: s.moves,
+        finishedAt: _clock.now().toIso8601String(),
+      ),
+    );
+    await _apply(
+      ProgressDoc(
+        settings: finished.settings,
+        sessions: finished.sessions,
+        stickers: [
+          ...finished.stickers,
+          if (sticker != null) Sticker(sticker, _clock.localDate()),
+        ],
+      ),
+    );
+    return outcome;
   }
 
   ProgressDoc _withSession(String id, Session Function(Session) change) =>

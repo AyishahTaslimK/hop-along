@@ -7,7 +7,7 @@ import '../providers.dart';
 import '../theme/hop_theme.dart';
 import '../theme/tokens.dart';
 
-enum AnimalMode { normal, sleep, silhouette }
+enum AnimalMode { normal, still, sleep, silhouette }
 
 /// Full-body animal art on a sun disc. Frames _1 and _2 swap every 450 ms
 /// unless the OS asks for reduced motion.
@@ -68,7 +68,7 @@ class _AnimalViewState extends ConsumerState<AnimalView> {
     final id = widget.animalId;
     return switch (widget.mode) {
       AnimalMode.sleep => 'assets/animals/${id}_sleep.svg',
-      AnimalMode.silhouette => 'assets/animals/${id}_1.svg',
+      AnimalMode.silhouette || AnimalMode.still => 'assets/animals/${id}_1.svg',
       AnimalMode.normal =>
         _second ? 'assets/animals/${id}_2.svg' : 'assets/animals/${id}_1.svg',
     };

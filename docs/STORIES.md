@@ -235,7 +235,7 @@ UX:
 - Accessibility: sticker image label "Frog sticker". Bye 72 pt, full width, bottom.
 Risky: yes
 Verify: sim
-Status: todo
+Status: done
 
 ### S-007 Child looks at the sticker book
 As a child, I open Stickers and see the animals I have earned in colour,

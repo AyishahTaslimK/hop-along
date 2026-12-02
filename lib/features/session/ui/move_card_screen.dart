@@ -71,6 +71,12 @@ class _MoveCardScreenState extends ConsumerState<MoveCardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(sessionControllerProvider.select((s) => s?.complete ?? false), (
+      _,
+      complete,
+    ) {
+      if (complete) context.go('/done');
+    });
     final session = ref.watch(sessionControllerProvider);
     if (session == null) return const Scaffold();
     final t = context.tokens;

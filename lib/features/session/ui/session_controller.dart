@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock/ticker.dart';
 import '../../../core/providers.dart';
+import '../../../core/storage/doc_store.dart';
 import '../../moves/domain/moves.dart';
+import '../../progress/data/progress_repository.dart';
 import '../../progress/data/progress_providers.dart';
 import '../../progress/domain/progress_doc.dart';
 import '../domain/move_timer.dart';
@@ -20,6 +22,7 @@ class SessionState {
     this.remaining = MoveTimer.total,
     this.soundOff = false,
     this.complete = false,
+    this.outcome,
   });
 
   final String sessionId;
@@ -33,6 +36,9 @@ class SessionState {
   /// True once the last move is over and the session should go to all-done.
   final bool complete;
 
+  /// What the session earned; set together with [complete].
+  final FinishOutcome? outcome;
+
   String get moveId => moveIds[index];
 
   SessionState copyWith({
@@ -42,6 +48,7 @@ class SessionState {
     Duration? remaining,
     bool? soundOff,
     bool? complete,
+    FinishOutcome? outcome,
   }) => SessionState(
     sessionId: sessionId,
     moveIds: moveIds,
@@ -51,6 +58,7 @@ class SessionState {
     remaining: remaining ?? this.remaining,
     soundOff: soundOff ?? this.soundOff,
     complete: complete ?? this.complete,
+    outcome: outcome ?? this.outcome,
   );
 }
 
@@ -177,7 +185,7 @@ class SessionController extends Notifier<SessionState?> {
     if (s == null) return;
     _advanceTimer = null;
     if (s.index >= s.moveIds.length - 1) {
-      state = s.copyWith(complete: true);
+      unawaited(_complete(s.sessionId));
       return;
     }
     _timer = MoveTimer();
@@ -188,6 +196,22 @@ class SessionController extends Notifier<SessionState?> {
       soundOff: false,
     );
     _openCard();
+  }
+
+  /// Last move over: finish the session (sticker and finishedAt in one save).
+  Future<void> _complete(String sessionId) async {
+    final repo = ref.read(progressRepositoryProvider);
+    FinishOutcome? outcome;
+    try {
+      outcome = await repo.finishSession(sessionId, ref.read(randomProvider));
+    } on StorageException catch (e) {
+      // Kept in memory; the next write saves it again.
+      debugPrint('saving finish failed: $e');
+      outcome = repo.outcomeFor(sessionId);
+    }
+    final s = state;
+    if (s == null || s.sessionId != sessionId || outcome == null) return;
+    state = s.copyWith(complete: true, outcome: outcome);
   }
 
   /// Skip: next card, no cheer, no penalty. Saved as skipped.

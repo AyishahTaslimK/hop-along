@@ -1,6 +1,10 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hop_along/core/storage/memory_store.dart';
 import 'package:hop_along/features/progress/data/progress_repository.dart';
+
+import 'package:hop_along/features/progress/domain/progress_doc.dart';
 
 import '../../../helpers/fakes.dart';
 
@@ -25,5 +29,55 @@ void main() {
     expect(doc.sessions, hasLength(1));
     expect(doc.sessions.single.moves.map((m) => m.moveId), ['frog', 'owl']);
     expect(doc.sessions.single.finishedAt, isNull);
+  });
+
+  Future<Session> playedSession(List<MoveResult?> results) async {
+    final ids = ["frog", "owl", "cat", "bear", "duck"];
+    final session = await repo.startSession(ids);
+    for (var i = 0; i < results.length; i++) {
+      final r = results[i];
+      if (r != null) await repo.recordResult(session.id, i, r);
+    }
+    return session;
+  }
+
+  test("finishing twice gives one sticker", () async {
+    await repo.load();
+    final session = await playedSession([
+      MoveResult.done,
+      MoveResult.done,
+      MoveResult.done,
+      MoveResult.skipped,
+      MoveResult.skipped,
+    ]);
+    final before = store.writes;
+    final first = await repo.finishSession(session.id, Random(1));
+    expect(store.writes, before + 1);
+    final second = await repo.finishSession(session.id, Random(2));
+    expect(store.writes, before + 1);
+    expect(first.sticker, isNotNull);
+    expect(second.sticker, first.sticker);
+    expect(repo.doc.stickers, hasLength(1));
+    expect(repo.doc.stickers.single.earnedLocalDate, "2026-12-02");
+    expect(repo.doc.sessions.single.finishedAt, isNotNull);
+    final saved = await ProgressRepository(store, clock).load();
+    expect(saved.stickers, hasLength(1));
+    expect(saved.sessions.single.finishedAt, isNotNull);
+  });
+
+  test("too few done finishes the session without a sticker", () async {
+    await repo.load();
+    final session = await playedSession([
+      MoveResult.done,
+      MoveResult.done,
+      MoveResult.skipped,
+      MoveResult.skipped,
+      MoveResult.skipped,
+    ]);
+    final outcome = await repo.finishSession(session.id, Random(1));
+    expect(outcome.sticker, isNull);
+    expect(outcome.bookWasComplete, isFalse);
+    expect(repo.doc.stickers, isEmpty);
+    expect(repo.doc.sessions.single.finishedAt, isNotNull);
   });
 }
