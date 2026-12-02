@@ -139,6 +139,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
     });
     final plan = ref.watch(todaysPlanProvider);
     final doc = ref.watch(progressDocProvider).value;
+    final ready = doc?.settings.safetyNoteSeen ?? false;
     final big = MediaQuery.textScalerOf(context).scale(1) >= _largeText;
     final shown = plan == null ? const <String>[] : plan.take(big ? 3 : 5);
     final names = [
@@ -180,7 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
                               HopSize.grownUpsTarget,
                             ),
                           ),
-                          onPressed: _openGate,
+                          onPressed: ready ? _openGate : null,
                           child: Text(
                             'Grown-ups',
                             style: context.type.callout.copyWith(
@@ -202,16 +203,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
                     ),
                     GoButton(
                       semanticLabel: "Go, start today's moves",
-                      onPressed: plan == null ? null : () => _go(plan),
+                      onPressed: plan == null || !ready
+                          ? null
+                          : () => _go(plan),
                     ),
                     const SizedBox(height: HopSpace.xl),
                     ChildButton(
                       label: 'Stickers',
                       secondary: true,
                       badge: '${doc?.stickers.length ?? 0}',
-                      onPressed: () {
-                        if (_ready) context.push<void>('/stickers');
-                      },
+                      onPressed: ready
+                          ? () => context.push<void>('/stickers')
+                          : null,
                     ),
                     const SizedBox(height: HopSpace.l),
                   ],

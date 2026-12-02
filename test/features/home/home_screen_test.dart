@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hop_along/core/widgets/animal_view.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
@@ -46,5 +48,25 @@ void main() {
     await tester.tap(find.text('Stop').last);
     await tester.pumpAndSettle();
     expect(find.byType(MoveCardScreen), findsNothing);
+  });
+
+  testWidgets('R10: Go, Stickers and Grown-ups are disabled for screen readers '
+      'while the first-run note is due', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpHopApp(tester, firstRun: true);
+    for (final label in ["Go, start today's moves", 'Stickers, 0']) {
+      final node = tester.getSemantics(find.bySemanticsLabel(label));
+      expect(
+        node.getSemanticsData().flagsCollection.isEnabled,
+        Tristate.isFalse,
+        reason: label,
+      );
+    }
+    final grown = tester.getSemantics(find.bySemanticsLabel('Grown-ups'));
+    expect(
+      grown.getSemanticsData().flagsCollection.isEnabled,
+      Tristate.isFalse,
+    );
+    handle.dispose();
   });
 }
