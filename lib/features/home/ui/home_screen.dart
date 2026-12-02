@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:date_logic/date_logic.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,6 +29,8 @@ final todaysPlanProvider = Provider<List<String>?>((ref) {
       : [for (final m in doc.sessions.last.moves) m.moveId];
   return SessionPlanner.plan(doc.settings, last, ref.read(randomProvider));
 });
+
+const _restingLine = 'The animals are resting. Come back tomorrow.';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -85,6 +88,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
   @override
   void dispose() {
     routeWatch.unsubscribe(this);
+    _midnight?.cancel();
     _lifecycle.dispose();
     super.dispose();
   }
@@ -116,7 +120,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
     _lifecycle = AppLifecycleListener(
       onResume: () => ref.invalidate(todayProvider),
     );
+    _armMidnight();
     _checkNote();
+  }
+
+  Timer? _midnight;
+
+  /// One-shot timer to the next local midnight from the injected clock: the
+  /// day is read again while home stays open overnight (R2), then re-armed.
+  void _armMidnight() {
+    _midnight?.cancel();
+    final now = ref.read(clockProvider).now();
+    final next = addDays(dateOnly(now), 1);
+    _midnight = Timer(next.difference(now), () {
+      if (!mounted) return;
+      ref.invalidate(todayProvider);
+      _armMidnight();
+    });
   }
 
   Future<void> _go(List<String> plan) async {
@@ -206,7 +226,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
                       child: Center(
                         child: Semantics(
                           label: resting
-                              ? null
+                              ? _restingLine
                               : "Today's animals: ${names.join(', ')}",
                           excludeSemantics: true,
                           child: _Parade(
@@ -219,7 +239,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
                       ),
                     ),
                     if (resting)
-                      const _RestingMessage()
+                      const ExcludeSemantics(child: _RestingMessage())
                     else
                       GoButton(
                         semanticLabel: "Go, start today's moves",
@@ -282,15 +302,17 @@ class _RestingMessage extends ConsumerWidget {
     return Column(
       children: [
         Text(
-          'The animals are resting. Come back tomorrow.',
-          style: context.type.title,
+          _restingLine,
+          style: context.type.headline,
           textAlign: TextAlign.center,
         ),
         if (many) ...[
           const SizedBox(height: HopSpace.s),
           Text(
             "You did all of today's moves.",
-            style: context.type.body,
+            style: context.type.body.copyWith(
+              color: context.tokens.textSecondary,
+            ),
             textAlign: TextAlign.center,
           ),
         ],

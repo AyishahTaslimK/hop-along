@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hop_along/features/progress/domain/daily_limit.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
 
+import '../../../helpers/fakes.dart';
 import '../../../helpers/zoned_clock.dart';
 
 Session _s(String id, String day, {bool finished = true}) => Session(
@@ -50,7 +51,19 @@ void main() {
     expect(DailyLimit.isResting(_doc(sessions, perDay: 1), today), isTrue);
   });
 
-  group('Go returns next local day across DST', () {
+  group('DailyLimit follows localDate() across a modelled DST change', () {
+    // What this covers: DailyLimit compares only the local date string, and
+    // Clock.localDate() reads the wall-clock fields of now(). The zone is
+    // modelled by ZonedEasternClock (a test helper, not production code), so
+    // the DST part proves the model and that DailyLimit uses the date it is
+    // given. It does not run a real zone change.
+    test('Clock.localDate reads wall-clock fields, adds no 24 h', () {
+      final late = FakeClock(DateTime(2026, 3, 8, 23, 59));
+      expect(late.localDate(), '2026-03-08');
+      late.advance(const Duration(minutes: 2));
+      expect(late.localDate(), '2026-03-09');
+    });
+
     // America/New_York modelled by ZonedEasternClock (see its doc).
     test('spring forward: a 23-hour day', () {
       // Finished 23:30 EST on Mar 7; the jump is at 02:00, so one real hour

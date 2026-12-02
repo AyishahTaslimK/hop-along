@@ -47,11 +47,12 @@ class _ParentScreenState extends ConsumerState<ParentScreen> {
   /// Saves a settings change at once, behind any delete in progress.
   void _save(Settings Function(Settings) change) {
     unawaited(
-      ref.read(progressRepositoryProvider).updateSettings(change).catchError((
-        Object e,
-      ) {
-        debugPrint('saving a setting failed: $e');
-      }),
+      ref
+          .read(progressRepositoryProvider)
+          .updateSettings(change, strict: true)
+          .catchError((Object e) {
+            debugPrint('saving a setting failed: $e');
+          }),
     );
   }
 
@@ -70,7 +71,6 @@ class _ParentScreenState extends ConsumerState<ParentScreen> {
           children: [
             const _Group('Space'),
             SegmentChoice<Space>(
-              group: 'Space',
               options: const {
                 Space.small: 'Small room',
                 Space.big: 'Big room or outdoors',
@@ -234,7 +234,7 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: HopSpace.s),
-    child: Text(text, style: context.type.body),
+    child: ExcludeSemantics(child: Text(text, style: context.type.body)),
   );
 }
 

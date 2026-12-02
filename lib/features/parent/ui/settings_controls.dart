@@ -11,13 +11,14 @@ import '../../../core/theme/tokens.dart';
 class SegmentChoice<T extends Object> extends StatelessWidget {
   const SegmentChoice({
     super.key,
-    required this.group,
+    this.group,
     required this.options,
     required this.value,
     required this.onChanged,
   });
 
-  final String group;
+  /// Screen reader label; null when a header just above already says it.
+  final String? group;
 
   /// Value to label, in display order.
   final Map<T, String> options;

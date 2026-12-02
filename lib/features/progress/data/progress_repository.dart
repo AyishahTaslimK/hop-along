@@ -130,17 +130,40 @@ class ProgressRepository {
     }
   }
 
-  /// Changes the settings and saves at once.
-  Future<void> updateSettings(Settings Function(Settings) change) {
-    return _afterDelete(
-      () => _apply(
-        ProgressDoc(
-          settings: change(_doc.settings),
-          sessions: _doc.sessions,
-          stickers: _doc.stickers,
-        ),
-      ),
-    );
+  /// Changes the settings and saves at once. With [strict] (Grown-ups
+  /// controls), a change that cannot be saved is not kept: in read-only mode
+  /// nothing changes, and after a failed save the stored value comes back.
+  /// Without it (the first-run note flag) the change stays in memory, so the
+  /// app never gets stuck behind a note that cannot be saved.
+  Future<void> updateSettings(
+    Settings Function(Settings) change, {
+    bool strict = false,
+  }) {
+    return _afterDelete(() async {
+      final before = _doc.settings;
+      if (strict && _readOnly) {
+        debugPrint('settings change refused: the progress file is read-only');
+        return;
+      }
+      final next = ProgressDoc(
+        settings: change(before),
+        sessions: _doc.sessions,
+        stickers: _doc.stickers,
+      );
+      try {
+        await _apply(next);
+      } on Object {
+        if (strict && identical(_doc, next)) {
+          _doc = ProgressDoc(
+            settings: before,
+            sessions: next.sessions,
+            stickers: next.stickers,
+          );
+          _changes.add(_doc);
+        }
+        rethrow;
+      }
+    });
   }
 
   /// Set while a delete all progress is saving. Every other change waits for

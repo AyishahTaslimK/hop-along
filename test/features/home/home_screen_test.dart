@@ -3,6 +3,8 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Text;
+import 'package:hop_along/core/theme/tokens.dart';
 import 'package:hop_along/core/widgets/animal_view.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
 import 'package:hop_along/features/stickers/ui/stickers_screen.dart';
@@ -120,6 +122,42 @@ void main() {
       expect(find.text("You did all of today's moves."), findsNothing);
     });
 
+    testWidgets('R5: resting lines use headline and a secondary colour', (
+      tester,
+    ) async {
+      await pumpHopApp(
+        tester,
+        doc: ProgressDoc(sessions: [done('a'), done('b')]),
+      );
+      final first = tester.widget<Text>(
+        find.text('The animals are resting. Come back tomorrow.'),
+      );
+      final second = tester.widget<Text>(
+        find.text("You did all of today's moves."),
+      );
+      final ramp = HopTypeRamp(
+        HopTokens.light.text,
+        HopTokens.light.textSecondary,
+      );
+      expect(first.style!.fontSize, ramp.headline.fontSize);
+      expect(second.style!.color, HopTokens.light.textSecondary);
+    });
+
+    testWidgets('R7: the resting parade is read once, with the resting line', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpHopApp(
+        tester,
+        doc: ProgressDoc(sessions: [done('a'), done('b')]),
+      );
+      expect(
+        find.bySemanticsLabel('The animals are resting. Come back tomorrow.'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
     testWidgets('resume after midnight shows Go again', (tester) async {
       final fakes = await pumpHopApp(
         tester,
@@ -142,6 +180,22 @@ void main() {
         find.text('The animals are resting. Come back tomorrow.'),
         findsNothing,
       );
+    });
+
+    testWidgets('R2: home re-checks the day at the next local midnight', (
+      tester,
+    ) async {
+      final fakes = await pumpHopApp(
+        tester,
+        doc: ProgressDoc(sessions: [done('a'), done('b')]),
+      );
+      expect(find.text('Go'), findsNothing);
+      fakes.clock.advance(const Duration(hours: 15)); // 00:00 on Dec 3
+      await tester.pump(const Duration(hours: 14));
+      expect(find.text('Go'), findsNothing); // not midnight yet
+      await tester.pump(const Duration(hours: 1));
+      await tester.pump();
+      expect(find.text('Go'), findsOneWidget);
     });
 
     testWidgets('home on top again re-checks the day', (tester) async {

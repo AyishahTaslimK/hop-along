@@ -44,6 +44,16 @@ Future<void> _tapDelete(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('R7: Space and Sessions per day are each read once', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _openParent(tester);
+    expect(find.bySemanticsLabel('Space'), findsOneWidget);
+    expect(find.bySemanticsLabel('Sessions per day'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('delete confirm shows the exact words', (tester) async {
     await _openParent(tester);
     expect(find.text('Progress'), findsOneWidget);

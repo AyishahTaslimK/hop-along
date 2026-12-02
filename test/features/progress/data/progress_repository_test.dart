@@ -167,6 +167,35 @@ void main() {
     expect(bad.writes, 0);
     expect(bad.kept, isEmpty);
   });
+
+  test('R4: a failed settings save restores the stored value', () async {
+    await repo.load();
+    store.failWrites = true;
+    await expectLater(
+      repo.updateSettings((s) => s.copyWith(sessionsPerDay: 3), strict: true),
+      throwsA(isA<StorageException>()),
+    );
+    expect(repo.doc.settings.sessionsPerDay, 2);
+    final seen = <int>[];
+    final sub = repo.changes.listen((d) => seen.add(d.settings.sessionsPerDay));
+    store.failWrites = false;
+    await repo.updateSettings((s) => s.copyWith(sessionsPerDay: 1));
+    await sub.cancel();
+    expect(repo.doc.settings.sessionsPerDay, 1);
+  });
+
+  test('R4: in read-only mode a settings change is not shown', () async {
+    final bad = _BadStore(readThrows: true);
+    final repo = ProgressRepository(bad, clock);
+    await repo.load();
+    expect(repo.readOnly, isTrue);
+    await repo.updateSettings(
+      (s) => s.copyWith(space: Space.small),
+      strict: true,
+    );
+    expect(repo.doc.settings.space, isNot(Space.small));
+    expect(bad.writes, 0);
+  });
 }
 
 class _BadStore implements DocStore {
