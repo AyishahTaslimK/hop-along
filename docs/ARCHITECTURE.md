@@ -140,7 +140,7 @@ lost if killed"). Design:
    sticker without its session. Calling it twice for one session is a
    no-op.
 
-Tests that pin it (written first, in S-003, S-004, S-005):
+Tests that pin it (written first, in S-004, S-006, S-007):
 - move_timer_test: "runs 20 s from Start then finishes", "pauses when
   backgrounded and does not finish by itself", "Start resumes the
   remaining time", "a 3 s gap between ticks still ends at 20 s, not 23 s".
@@ -155,11 +155,11 @@ Tests that pin it (written first, in S-003, S-004, S-005):
 
 | Feature | Why | Stories |
 | --- | --- | --- |
-| Move timer and background pause | PRD promise, lifecycle edge cases | S-003 |
-| Saving results and stickers | data loss on kill | S-004, S-005, S-006 |
+| Move timer and background pause | PRD promise, lifecycle edge cases | S-004 |
+| Saving results and stickers | data loss on kill | S-004, S-006, S-007 |
 | Daily limit across local days and DST | wrong day locks a child out | S-011 |
 | Delete all progress | irreversible | S-010 |
-| Audio, speech, wake lock | plugins differ per platform; only a real phone proves 3 m | S-003 (device rows) |
+| Audio, speech, wake lock | plugins differ per platform; only a real phone proves 3 m | S-004 (device rows) |
 
 ## Test helper
 
