@@ -39,6 +39,8 @@ class _MoveCardScreenState extends ConsumerState<MoveCardScreen> {
       onStateChange: (s) {
         if (s == AppLifecycleState.hidden || s == AppLifecycleState.paused) {
           _controller.pause();
+        } else if (s == AppLifecycleState.resumed && !_asking) {
+          _controller.release();
         }
       },
     );
@@ -66,6 +68,8 @@ class _MoveCardScreenState extends ConsumerState<MoveCardScreen> {
     if (stop ?? false) {
       await _controller.stop();
       if (mounted) context.go('/');
+    } else {
+      _controller.release();
     }
   }
 

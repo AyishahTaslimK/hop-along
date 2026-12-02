@@ -72,6 +72,9 @@ class SessionController extends Notifier<SessionState?> {
   TickerHandle? _handle;
   Timer? _advanceTimer;
 
+  /// True while an alert or the background holds the "Well done" advance.
+  bool _hold = false;
+
   @override
   SessionState? build() {
     ref.onDispose(_cancelAll);
@@ -83,6 +86,7 @@ class SessionController extends Notifier<SessionState?> {
     _handle = null;
     _advanceTimer?.cancel();
     _advanceTimer = null;
+    _hold = false;
   }
 
   /// Saves a new open session, then shows its first move.
@@ -167,17 +171,40 @@ class SessionController extends Notifier<SessionState?> {
     }
     if (state?.sessionId != s.sessionId || state?.index != s.index) return;
     unawaited(ref.read(soundPlayerProvider).playCheer());
-    _advanceTimer = Timer(_cheerPause, _next);
+    if (!_hold) _advanceTimer = Timer(_cheerPause, _next);
   }
 
   /// App went to the background, or an alert opened: freeze the time.
   void pause() {
     final s = state;
-    if (s == null || _timer.phase != MovePhase.moving) return;
+    if (s == null) return;
+    if (s.phase == MovePhase.finished) {
+      // Hold the advance to the next card until [release].
+      _hold = true;
+      _advanceTimer?.cancel();
+      _advanceTimer = null;
+      unawaited(ref.read(speechProvider).stop());
+      return;
+    }
+    if (_timer.phase != MovePhase.moving) return;
+    unawaited(ref.read(speechProvider).stop());
     _timer.pause(ref.read(clockProvider).now());
     _stopClock();
     state = s.copyWith(phase: _timer.phase, remaining: _timer.remaining);
-    if (_timer.phase == MovePhase.finished) unawaited(_finishMove());
+    if (_timer.phase == MovePhase.finished) {
+      _hold = true;
+      unawaited(_finishMove());
+    }
+  }
+
+  /// The alert closed with Keep moving, or the app came back: let a held
+  /// "Well done" go on to the next card.
+  void release() {
+    if (!_hold) return;
+    _hold = false;
+    if (state?.phase == MovePhase.finished && _advanceTimer == null) {
+      _advanceTimer = Timer(_cheerPause, _next);
+    }
   }
 
   void _next() {

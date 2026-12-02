@@ -1,5 +1,6 @@
 // Review M1 (R1): Stop during the 2 s "Well done" window does not hold the
 // session. Skipped so the suite stays green; the fix removes the skip.
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show AlertDialog, Scaffold;
 
@@ -13,8 +14,8 @@ Future<void> finishMove(WidgetTester tester, Fakes fakes) async {
   await tester.pump();
 }
 
-
 void main() {
+  _more();
   testWidgets('R1: Stop after the last move ends gives no sticker', (
     tester,
   ) async {
@@ -39,12 +40,15 @@ void main() {
     // The alert must still be up, waiting for the grown-up.
     expect(find.text("Stop today's moves?"), findsOneWidget);
     await tester.tap(
-      find.descendant(of: find.byType(AlertDialog), matching: find.text('Stop')),
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Stop'),
+      ),
     );
     await tester.pumpAndSettle();
     expect(fakes.store.text, isNot(contains('"stickers":[{')));
     expect(fakes.store.text, contains('"finishedAt":null'));
-  }, skip: true);
+  });
 
   testWidgets('R1: Stop alert holds the next card back', (tester) async {
     final fakes = await pumpHopApp(tester);
@@ -59,6 +63,44 @@ void main() {
     await tester.pumpAndSettle();
     // No new prompt is spoken while the alert is open.
     expect(fakes.speech.spoken, hasLength(1));
-  }, skip: true);
+  });
 }
 
+void _more() {
+  testWidgets('R1: Keep moving lets Well done go on to the next card', (
+    tester,
+  ) async {
+    final fakes = await pumpHopApp(tester);
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+    await finishMove(tester, fakes);
+    await tester.tap(
+      find.descendant(of: find.byType(Scaffold), matching: find.text('Stop')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep moving'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(fakes.speech.spoken, hasLength(2));
+  });
+
+  testWidgets('R16: background holds Well done, resume lets it go on', (
+    tester,
+  ) async {
+    final fakes = await pumpHopApp(tester);
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+    await finishMove(tester, fakes);
+    final b = tester.binding;
+    b.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    b.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump(const Duration(seconds: 3));
+    expect(fakes.speech.spoken, hasLength(1));
+    b.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    b.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(fakes.speech.spoken, hasLength(2));
+  });
+}
