@@ -133,7 +133,6 @@ class ProgressRepository {
   /// Saves a new open session for today before the move card shows.
   Future<Session> startSession(List<String> moveIds) async {
     await _tryLeaveReadOnly();
-    await _tryLeaveReadOnly();
     final session = Session(
       id: 's-${_clock.now().microsecondsSinceEpoch}',
       localDate: _clock.localDate(),
