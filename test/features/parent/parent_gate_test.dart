@@ -160,6 +160,7 @@ void main() {
       'Read the safety note',
       'No data leaves this phone. No accounts, no ads.',
     ]) {
+      await tester.scrollUntilVisible(find.text(w), 100);
       expect(find.text(w), findsOneWidget, reason: w);
     }
     // System back returns home.

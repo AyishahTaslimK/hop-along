@@ -77,6 +77,21 @@ void main() {
     expect(fakes.sound.played, isNot(contains('music')));
   });
 
+  testWidgets('music off still speaks and cheers', (tester) async {
+    final fakes = await pumpHopApp(
+      tester,
+      doc: const ProgressDoc(settings: Settings(musicOn: false)),
+    );
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+    expect(fakes.speech.spoken, [promptOf(fakes, 0)]);
+    await finishMove(tester, fakes);
+    expect(fakes.sound.played, ['cheer']);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(fakes.speech.spoken, [promptOf(fakes, 0), promptOf(fakes, 1)]);
+  });
+
   testWidgets('paused when the app goes to background', (tester) async {
     final fakes = await pumpHopApp(tester);
     await tester.tap(find.text('Go'));

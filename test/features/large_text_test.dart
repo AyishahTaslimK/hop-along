@@ -126,4 +126,20 @@ void main() {
     expect(find.text('Stickers'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('S-012 to S-014: Grown-ups settings fit at 2x text', (
+    tester,
+  ) async {
+    _big(tester);
+    await pumpHopApp(tester, path: '/parent');
+    for (final text in [
+      'Big room or outdoors',
+      'Sessions per day',
+      'Music during moves',
+    ]) {
+      await tester.scrollUntilVisible(find.text(text), 100);
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

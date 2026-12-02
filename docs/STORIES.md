@@ -401,7 +401,7 @@ UX:
 - Group "Space"; options "Small room" / "Big room or outdoors"; helper "Small room leaves out running and big jumps." iOS segmented control, Android segmented buttons with a check. Saved instantly, no Save button.
 Risky: no
 Verify: sim
-Status: todo
+Status: done
 
 ### S-013 Parent sets sessions per day
 As a parent, I choose 1, 2 or 3 sessions a day.
@@ -418,7 +418,7 @@ UX:
 - Group "Today's moves"; row "Sessions per day"; choices "1", "2", "3"; helper "After this many, the animals rest until tomorrow."
 Risky: no
 Verify: sim
-Status: todo
+Status: done
 
 ### S-014 Parent turns music off
 As a parent, I switch off the music; prompts and the cheer still play.
@@ -435,7 +435,7 @@ UX:
 - Group "Sound"; switch "Music during moves".
 Risky: no
 Verify: sim
-Status: todo
+Status: done
 
 ---
 

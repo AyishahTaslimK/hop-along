@@ -2,14 +2,19 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoDialogAction, CupertinoAlertDialog;
+    show
+        CupertinoDialogAction,
+        CupertinoAlertDialog,
+        CupertinoSlidingSegmentedControl;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hop_along/core/widgets/animal_view.dart';
+import 'package:hop_along/features/moves/domain/moves.dart';
 import 'package:hop_along/features/parent/ui/parent_screen.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
-import 'package:material_ui/material_ui.dart' show TextButton, Theme;
+import 'package:material_ui/material_ui.dart' show Switch, TextButton, Theme;
 
 import '../../helpers/pump_app.dart';
 
@@ -50,7 +55,12 @@ void main() {
     );
     expect(find.text('Cancel'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
-    expect(find.byType(TextButton), findsNWidgets(2));
+    for (final label in ['Cancel', 'Delete']) {
+      expect(
+        find.ancestor(of: find.text(label), matching: find.byType(TextButton)),
+        findsOneWidget,
+      );
+    }
   });
 
   testWidgets(
@@ -129,5 +139,141 @@ void main() {
     final theme = Theme.of(tester.element(find.byType(ParentScreen)));
     expect(text.style!.color, isNot(theme.colorScheme.onSurface));
     expect(text.style!.color, theme.colorScheme.error);
+  });
+
+  Map<String, dynamic> savedSettings(Fakes fakes) =>
+      (jsonDecode(fakes.store.text!) as Map<String, dynamic>)['settings']
+          as Map<String, dynamic>;
+
+  testWidgets('space choice saves at once', (tester) async {
+    final fakes = await _openParent(tester);
+    expect(find.text('Space'), findsOneWidget);
+    expect(find.text('Small room'), findsOneWidget);
+    expect(find.text('Big room or outdoors'), findsOneWidget);
+    expect(
+      find.text('Small room leaves out running and big jumps.'),
+      findsOneWidget,
+    );
+    expect(savedSettings(fakes)['space'], 'big');
+    await tester.tap(find.text('Small room'));
+    await tester.pump();
+    expect(savedSettings(fakes)['space'], 'small');
+    await tester.pumpAndSettle();
+    // Back on home the parade has no big-space moves.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    final ids = [
+      for (final v in tester.widgetList<AnimalView>(find.byType(AnimalView)))
+        v.animalId,
+    ];
+    expect(ids, hasLength(5));
+    expect(ids.map((id) => moveById(id).bigSpace), everyElement(isFalse));
+    // And back to big again.
+    unawaited(GoRouter.of(tester.element(find.text('Go'))).push('/parent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Big room or outdoors'));
+    await tester.pumpAndSettle();
+    expect(savedSettings(fakes)['space'], 'big');
+  });
+
+  testWidgets('on iOS space and sessions are sliding segmented controls', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final fakes = await _openParent(tester);
+    expect(
+      find.byType(CupertinoSlidingSegmentedControl<Space>),
+      findsOneWidget,
+    );
+    expect(find.byType(CupertinoSlidingSegmentedControl<int>), findsOneWidget);
+    await tester.tap(find.text('Small room'));
+    await tester.pumpAndSettle();
+    expect(savedSettings(fakes)['space'], 'small');
+    await tester.tap(find.text('3'));
+    await tester.pumpAndSettle();
+    expect(savedSettings(fakes)['sessionsPerDay'], 3);
+  });
+
+  testWidgets('sessions per day saves at once', (tester) async {
+    final fakes = await _openParent(tester);
+    expect(find.text("Today's moves"), findsOneWidget);
+    expect(find.text('Sessions per day'), findsOneWidget);
+    expect(
+      find.text('After this many, the animals rest until tomorrow.'),
+      findsOneWidget,
+    );
+    expect(savedSettings(fakes)['sessionsPerDay'], 2);
+    await tester.tap(find.text('3'));
+    await tester.pump();
+    expect(savedSettings(fakes)['sessionsPerDay'], 3);
+    await tester.tap(find.text('1'));
+    await tester.pumpAndSettle();
+    expect(savedSettings(fakes)['sessionsPerDay'], 1);
+    // The only finished session in _doc is dated yesterday, so
+    // home still has Go.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Go'), findsOneWidget);
+  });
+
+  testWidgets('lowering sessions per day to the finished count rests home', (
+    tester,
+  ) async {
+    final fakes = await pumpHopApp(
+      tester,
+      doc: const ProgressDoc(
+        sessions: [
+          Session(
+            id: 's-1',
+            localDate: '2026-12-02',
+            moves: [SessionMove('frog', MoveResult.done)],
+            finishedAt: '2026-12-02T08:00:00',
+          ),
+        ],
+      ),
+    );
+    expect(find.text('Go'), findsOneWidget);
+    unawaited(GoRouter.of(tester.element(find.text('Go'))).push('/parent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1'));
+    await tester.pumpAndSettle();
+    expect(savedSettings(fakes)['sessionsPerDay'], 1);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Go'), findsNothing);
+    expect(
+      find.text('The animals are resting. Come back tomorrow.'),
+      findsOneWidget,
+    );
+    unawaited(
+      GoRouter.of(tester.element(find.text('Stickers'))).push('/parent'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Go'), findsOneWidget);
+  });
+
+  testWidgets('music switch saves at once', (tester) async {
+    final handle = tester.ensureSemantics();
+    final fakes = await _openParent(tester);
+    expect(find.text('Sound'), findsOneWidget);
+    expect(find.text('Music during moves'), findsOneWidget);
+    expect(savedSettings(fakes)['musicOn'], true);
+    final sw = find.byType(Switch);
+    expect(tester.widget<Switch>(sw).value, isTrue);
+    await tester.tap(sw);
+    await tester.pump();
+    expect(savedSettings(fakes)['musicOn'], false);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(sw).value, isFalse);
+    expect(find.bySemanticsLabel('Music during moves'), findsOneWidget);
+    await tester.tap(sw);
+    await tester.pumpAndSettle();
+    expect(savedSettings(fakes)['musicOn'], true);
+    handle.dispose();
   });
 }

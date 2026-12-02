@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,8 @@ import '../../../core/router/sheets.dart';
 import '../../../core/theme/hop_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../progress/data/progress_providers.dart';
+import '../../progress/domain/progress_doc.dart';
+import 'settings_controls.dart';
 
 /// The Grown-ups screen: a grouped list. Each setting saves at once.
 class ParentScreen extends ConsumerStatefulWidget {
@@ -40,8 +44,21 @@ class _ParentScreenState extends ConsumerState<ParentScreen> {
     }
   }
 
+  /// Saves a settings change at once, behind any delete in progress.
+  void _save(Settings Function(Settings) change) {
+    unawaited(
+      ref.read(progressRepositoryProvider).updateSettings(change).catchError((
+        Object e,
+      ) {
+        debugPrint('saving a setting failed: $e');
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final settings =
+        ref.watch(progressDocProvider).value?.settings ?? const Settings();
     return Scaffold(
       appBar: AppBar(
         title: Text('Grown-ups', style: context.type.headline),
@@ -52,8 +69,31 @@ class _ParentScreenState extends ConsumerState<ParentScreen> {
           padding: const EdgeInsets.all(HopSpace.screenMargin),
           children: [
             const _Group('Space'),
+            SegmentChoice<Space>(
+              group: 'Space',
+              options: const {
+                Space.small: 'Small room',
+                Space.big: 'Big room or outdoors',
+              },
+              value: settings.space,
+              onChanged: (v) => _save((s) => s.copyWith(space: v)),
+            ),
+            const _Helper('Small room leaves out running and big jumps.'),
             const _Group("Today's moves"),
+            const _Label('Sessions per day'),
+            SegmentChoice<int>(
+              group: 'Sessions per day',
+              options: const {1: '1', 2: '2', 3: '3'},
+              value: settings.sessionsPerDay,
+              onChanged: (v) => _save((s) => s.copyWith(sessionsPerDay: v)),
+            ),
+            const _Helper('After this many, the animals rest until tomorrow.'),
             const _Group('Sound'),
+            SwitchRow(
+              label: 'Music during moves',
+              value: settings.musicOn,
+              onChanged: (v) => _save((s) => s.copyWith(musicOn: v)),
+            ),
             const _Group('Safety'),
             _Row(
               label: 'Read the safety note',
@@ -184,4 +224,31 @@ class _DeleteAlert extends StatelessWidget {
             ],
     );
   }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: HopSpace.s),
+    child: Text(text, style: context.type.body),
+  );
+}
+
+class _Helper extends StatelessWidget {
+  const _Helper(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: HopSpace.s),
+    child: Text(
+      text,
+      style: context.type.caption.copyWith(color: context.tokens.textSecondary),
+    ),
+  );
 }

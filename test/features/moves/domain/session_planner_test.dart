@@ -19,7 +19,7 @@ void main() {
     }
   });
 
-  test('small room leaves out big-space moves', () {
+  test('small room never picks big-space moves', () {
     for (var seed = 0; seed < 50; seed++) {
       final plan = SessionPlanner.plan(
         const Settings(space: Space.small),
@@ -27,6 +27,11 @@ void main() {
         Random(seed),
       );
       expect(plan.map((id) => moveById(id).bigSpace), everyElement(isFalse));
+      expect(plan, hasLength(5));
+      expect(
+        plan.map((id) => moveById(id).group).toSet(),
+        SkillGroup.values.toSet(),
+      );
     }
   });
 
