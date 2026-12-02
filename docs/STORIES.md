@@ -485,7 +485,7 @@ Tests:
 Notes: call the store-ready skill; it writes docs/store/ listing text and the checklist.
 Risky: no
 Verify: sim + store
-Status: todo
+Status: done (store tasks in docs/deferred/STORE.md STORE-1 to STORE-6)
 
 ### S-018 Testers install the release build
 Screen: none (release)
