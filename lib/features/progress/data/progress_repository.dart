@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import '../../../core/clock/clock.dart';
 import '../../../core/storage/doc_store.dart';
 import '../../moves/domain/moves.dart';
@@ -58,13 +60,18 @@ class ProgressRepository {
   }
 
   Future<ProgressDoc> _readDoc() async {
-    final text = await _store.read();
-    if (text == null) return const ProgressDoc();
     try {
+      final text = await _store.read();
+      if (text == null) return const ProgressDoc();
       return ProgressDoc.fromJson(jsonDecode(text) as Map<String, dynamic>);
     } on Object {
-      // Unreadable file: keep it aside and start with an empty book.
-      await _store.keepCorrupt();
+      // Unreadable file: keep it aside and start with an empty book. If it
+      // cannot be moved aside, still open with an empty book.
+      try {
+        await _store.keepCorrupt();
+      } on Object catch (e) {
+        debugPrint('keeping the corrupt file failed: $e');
+      }
       return const ProgressDoc();
     }
   }
@@ -120,11 +127,21 @@ class ProgressRepository {
     final known = _outcomes[sessionId];
     if (known != null) return known;
     final session = _doc.sessions.firstWhere((s) => s.id == sessionId);
+    final owned = {for (final s in _doc.stickers) s.animalId};
     final done = [
       for (final m in session.moves)
         if (m.result == MoveResult.done) m.moveId,
     ];
-    final owned = {for (final s in _doc.stickers) s.animalId};
+    if (session.finishedAt != null) {
+      // Already finished (before a relaunch): never add a second sticker.
+      return FinishOutcome(
+        sticker: null,
+        doneCount: done.length,
+        bookWasComplete: owned.length >= kMoves.length,
+        bookNowComplete: false,
+        animalIds: [for (final m in session.moves) m.moveId],
+      );
+    }
     final sticker = StickerRule.pick(done, owned, random);
     final outcome = FinishOutcome(
       sticker: sticker,

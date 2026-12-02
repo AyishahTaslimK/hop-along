@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hop_along/core/storage/doc_store.dart';
 import 'package:hop_along/core/storage/memory_store.dart';
 import 'package:hop_along/features/progress/data/progress_repository.dart';
 
@@ -107,4 +108,56 @@ void main() {
     expect(store.text, contains("\"sessions\""));
     expect(store.corruptText, "{this is not json");
   });
+
+  test(
+    'R12: finishing a session that has finishedAt adds no second sticker',
+    () async {
+      await repo.load();
+      final session = await playedSession([
+        for (var i = 0; i < 5; i++) MoveResult.done,
+      ]);
+      await repo.finishSession(session.id, Random(1));
+      final relaunched = ProgressRepository(store, clock);
+      await relaunched.load();
+      final again = await relaunched.finishSession(session.id, Random(2));
+      expect(again.sticker, isNull);
+      expect(
+        (await ProgressRepository(store, clock).load()).stickers,
+        hasLength(1),
+      );
+    },
+  );
+
+  test('R13: a store that cannot be read or moved aside opens empty', () async {
+    for (final bad in [
+      _BadStore(readThrows: true),
+      _BadStore(text: '{not json', keepThrows: true),
+    ]) {
+      final doc = await ProgressRepository(bad, clock).load();
+      expect(doc.sessions, isEmpty);
+      expect(doc.stickers, isEmpty);
+    }
+  });
+}
+
+class _BadStore implements DocStore {
+  _BadStore({this.text, this.readThrows = false, this.keepThrows = false});
+
+  final String? text;
+  final bool readThrows;
+  final bool keepThrows;
+
+  @override
+  Future<String?> read() async {
+    if (readThrows) throw const FormatException('bad utf8');
+    return text;
+  }
+
+  @override
+  Future<void> write(String text) async {}
+
+  @override
+  Future<void> keepCorrupt() async {
+    if (keepThrows) throw StorageException('rename failed');
+  }
 }
