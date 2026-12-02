@@ -329,7 +329,7 @@ UX:
 - Accessibility: hold button label "Press and hold for 3 seconds", long press works with a screen reader; number keys 64 pt; rows 48 pt+.
 Risky: no
 Verify: sim
-Status: todo
+Status: done (screenshots deferred, see DEVICE.md)
 
 ### S-010 Parent deletes all progress
 As a parent, I tap Delete all progress, confirm, and every sticker and

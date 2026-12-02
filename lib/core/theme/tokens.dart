@@ -42,6 +42,8 @@ abstract final class HopSize {
   static const double noteIcon = 36;
   static const double gateKey = 64;
   static const double rowMin = 48;
+  static const double holdRing = 10;
+  static const double holdRingStroke = 10;
 }
 
 /// Motion timings from DESIGN.md.

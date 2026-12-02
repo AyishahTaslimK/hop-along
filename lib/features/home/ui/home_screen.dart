@@ -71,6 +71,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  bool _gateOpen = false;
+
+  /// The Grown-ups button: the gate sheet, then the parent screen. A second
+  /// tap while the sheet is open does nothing.
+  Future<void> _openGate() async {
+    if (_gateOpen) return;
+    _gateOpen = true;
+    try {
+      final solved = await openParentGate(context);
+      if (solved && mounted) await context.push<void>('/parent');
+    } finally {
+      _gateOpen = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -140,7 +155,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                             ),
                           ),
-                        // Opens the gate sheet in S-009.
                         TextButton(
                           style: TextButton.styleFrom(
                             minimumSize: const Size(
@@ -148,7 +162,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               HopSize.grownUpsTarget,
                             ),
                           ),
-                          onPressed: () {},
+                          onPressed: _openGate,
                           child: Text(
                             'Grown-ups',
                             style: context.type.callout.copyWith(
