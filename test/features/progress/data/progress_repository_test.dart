@@ -288,6 +288,36 @@ void deleteAllTests() {
     expect(repo.doc.stickers, isEmpty);
   });
 
+  test(
+    'R2: a failed deleteAll leaves the doc as before for a queued write',
+    () async {
+      final store = _FirstWriteFails(jsonEncode(rich.toJson()));
+      final repo = ProgressRepository(store, clock);
+      await repo.load();
+      final delete = repo.deleteAll();
+      final change = repo.updateSettings((s) => s.copyWith(musicOn: true));
+      await expectLater(delete, throwsA(isA<StorageException>()));
+      await change;
+      expect(repo.doc.stickers, hasLength(2));
+      expect(repo.doc.sessions, hasLength(1));
+      expect(repo.doc.settings.musicOn, isTrue);
+      final saved = await ProgressRepository(store, clock).load();
+      expect(saved.stickers, hasLength(2));
+      expect(saved.sessions, hasLength(1));
+      expect(saved.settings.safetyNoteSeen, isTrue);
+    },
+  );
+
+  test('R9: the doc is not emptied before the delete save is done', () async {
+    final store = MemoryStore(jsonEncode(rich.toJson()));
+    final repo = ProgressRepository(store, clock);
+    await repo.load();
+    final delete = repo.deleteAll();
+    expect(repo.doc.stickers, hasLength(2));
+    await delete;
+    expect(repo.doc.stickers, isEmpty);
+  });
+
   test('deleteAll is not undone by a save queued around it', () async {
     final store = MemoryStore(jsonEncode(rich.toJson()));
     final repo = ProgressRepository(store, clock);
@@ -337,4 +367,19 @@ void r23Tests() {
       expect(repo.doc.sessions, hasLength(1));
     },
   );
+}
+
+/// The first write throws, later ones work.
+class _FirstWriteFails extends MemoryStore {
+  _FirstWriteFails(String text) : super(text);
+  bool _failed = false;
+
+  @override
+  Future<void> write(String value) async {
+    if (!_failed) {
+      _failed = true;
+      throw StorageException('write failed');
+    }
+    return super.write(value);
+  }
 }

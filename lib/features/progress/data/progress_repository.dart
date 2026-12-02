@@ -132,46 +132,65 @@ class ProgressRepository {
 
   /// Changes the settings and saves at once.
   Future<void> updateSettings(Settings Function(Settings) change) {
-    return _apply(
-      ProgressDoc(
-        settings: change(_doc.settings),
-        sessions: _doc.sessions,
-        stickers: _doc.stickers,
+    return _afterDelete(
+      () => _apply(
+        ProgressDoc(
+          settings: change(_doc.settings),
+          sessions: _doc.sessions,
+          stickers: _doc.stickers,
+        ),
       ),
     );
   }
 
+  /// Set while a delete all progress is saving. Every other change waits for
+  /// it, so it builds on the doc as it is after the delete (emptied if the
+  /// save worked, untouched if it failed). Never completes with an error.
+  Future<void>? _deleting;
+
+  Future<T> _afterDelete<T>(Future<T> Function() change) {
+    final pending = _deleting;
+    if (pending == null) return change();
+    return pending.then((_) => _afterDelete(change));
+  }
+
   /// Delete all progress: no sessions, no stickers, settings kept except
   /// `safetyNoteSeen` (false, so the note shows again). ONE save through the
-  /// writer queue; a failed save puts the old doc back and throws [StorageException]. Refuses (false, nothing
-  /// written) in read-only mode, where the file on disk is not ours to
+  /// writer queue; a failed save leaves the doc untouched and throws
+  /// [StorageException]. Refuses (false, nothing written) in read-only mode, where the file on disk is not ours to
   /// replace.
-  Future<bool> deleteAll() async {
+  Future<bool> deleteAll() => _afterDelete(_deleteAll);
+
+  Future<bool> _deleteAll() async {
     if (_readOnly) return false;
     final next = ProgressDoc(
       settings: _doc.settings.copyWith(safetyNoteSeen: false),
     );
     final text = jsonEncode(next.toJson());
-    final before = _doc;
-    // Memory first (not announced), so a save queued after this one writes
-    // the emptied doc, never the old one.
-    _doc = next;
+    final done = Completer<void>();
+    _deleting = done.future;
     final write = _queue.then((_) => _store.write(text));
     _queue = write.catchError((Object _) {});
     try {
       await write;
-    } on Object {
-      if (identical(_doc, next)) _doc = before;
-      rethrow;
+      _doc = next;
+      _outcomes.clear();
+      _changes.add(next);
+      return true;
+    } finally {
+      _deleting = null;
+      done.complete();
     }
-    _outcomes.clear();
-    _changes.add(next);
-    return true;
   }
 
   /// Saves a new open session for today before the move card shows.
   Future<Session> startSession(List<String> moveIds) async {
     await _tryLeaveReadOnly();
+    // After the await: a delete that began meanwhile must finish first.
+    return _afterDelete(() => _startSession(moveIds));
+  }
+
+  Future<Session> _startSession(List<String> moveIds) async {
     final session = Session(
       id: 's-${_clock.now().microsecondsSinceEpoch}',
       localDate: _clock.localDate(),
@@ -189,6 +208,10 @@ class ProgressRepository {
 
   /// Saves one move result. Saved before the cheer plays.
   Future<void> recordResult(String sessionId, int index, MoveResult result) {
+    return _afterDelete(() => _recordResult(sessionId, index, result));
+  }
+
+  Future<void> _recordResult(String sessionId, int index, MoveResult result) {
     return _apply(
       _withSession(sessionId, (s) {
         final moves = [...s.moves];
@@ -208,7 +231,10 @@ class ProgressRepository {
 
   /// Ends a session: finishedAt and the sticker (if any) go in ONE save.
   /// Calling it again for the same session changes nothing.
-  Future<FinishOutcome> finishSession(String sessionId, Random random) async {
+  Future<FinishOutcome> finishSession(String sessionId, Random random) =>
+      _afterDelete(() => _finishSession(sessionId, random));
+
+  Future<FinishOutcome> _finishSession(String sessionId, Random random) async {
     final known = _outcomes[sessionId];
     if (known != null) return known;
     final session = _doc.sessions.firstWhere((s) => s.id == sessionId);
