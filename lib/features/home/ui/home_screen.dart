@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers.dart';
+import '../../../core/router/sheets.dart';
 import '../../../core/theme/hop_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/animal_view.dart';
@@ -36,10 +37,45 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const _largeText = 1.5;
+  static const _noteRetries = 120;
 
   /// True from the Go tap until the move card is gone again (Stop, back, or
   /// the session ends): ignores a second tap, also during the push.
   bool _starting = false;
+
+  /// True while the first-run safety note is open.
+  bool _noteOpen = false;
+
+  /// Shows the locked safety note as soon as the doc says it was not seen
+  /// and this screen is the one on top. Retries each frame while another
+  /// route (for example Grown-ups, after delete all progress) is leaving.
+  void _checkNote([int tries = 0]) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _noteOpen) return;
+      final doc = ref.read(progressDocProvider).value;
+      if (doc == null || doc.settings.safetyNoteSeen) return;
+      if (!(ModalRoute.of(context)?.isCurrent ?? false)) {
+        if (tries < _noteRetries) {
+          WidgetsBinding.instance.scheduleFrame();
+          _checkNote(tries + 1);
+        }
+        return;
+      }
+      _noteOpen = true;
+      try {
+        await openSafetyNote(context, locked: true);
+      } finally {
+        _noteOpen = false;
+      }
+      if (mounted) _checkNote();
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _checkNote();
+  }
 
   Future<void> _go(List<String> plan) async {
     if (_starting) return;
@@ -62,6 +98,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(progressDocProvider, (_, next) {
+      if (!(next.value?.settings.safetyNoteSeen ?? true)) _checkNote();
+    });
     ref.listen(sessionControllerProvider, (_, next) {
       if (next == null) _starting = false;
     });

@@ -130,6 +130,17 @@ class ProgressRepository {
     }
   }
 
+  /// Changes the settings and saves at once.
+  Future<void> updateSettings(Settings Function(Settings) change) {
+    return _apply(
+      ProgressDoc(
+        settings: change(_doc.settings),
+        sessions: _doc.sessions,
+        stickers: _doc.stickers,
+      ),
+    );
+  }
+
   /// Saves a new open session for today before the move card shows.
   Future<Session> startSession(List<String> moveIds) async {
     await _tryLeaveReadOnly();

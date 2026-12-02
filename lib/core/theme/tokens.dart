@@ -38,6 +38,10 @@ abstract final class HopSize {
   static const double grownUpsTarget = 44;
   static const double stopButton = 48;
   static const double stickerCellMin = 100;
+  static const double safetyOkHeight = 56;
+  static const double noteIcon = 36;
+  static const double gateKey = 64;
+  static const double rowMin = 48;
 }
 
 /// Motion timings from DESIGN.md.

@@ -299,7 +299,7 @@ UX:
 - Accessibility: announced as dialog "Before you start"; order title, three lines, small print, OK. OK 56 pt tall, full width.
 Risky: no
 Verify: sim
-Status: todo
+Status: done (screenshots deferred, see DEVICE.md)
 
 ### S-009 Parent opens the grown-ups corner
 As a parent, I press and hold for 3 seconds, answer a sum, and reach the

@@ -15,9 +15,21 @@ import 'fakes.dart';
 
 /// Everything a test may want to look at after pumping the app.
 class Fakes {
-  Fakes({ProgressDoc? doc, FakeSoundPlayer? sound})
+  /// [firstRun] true keeps the doc as given, so the safety note shows.
+  /// Otherwise the note counts as already seen (every story but S-008).
+  Fakes({ProgressDoc? doc, FakeSoundPlayer? sound, bool firstRun = false})
     : sound = sound ?? FakeSoundPlayer(),
-      store = MemoryStore(doc == null ? null : jsonEncode(doc.toJson()));
+      store = MemoryStore(
+        jsonEncode(_seen(doc ?? const ProgressDoc(), firstRun).toJson()),
+      );
+
+  static ProgressDoc _seen(ProgressDoc d, bool firstRun) => firstRun
+      ? d
+      : ProgressDoc(
+          settings: d.settings.copyWith(safetyNoteSeen: true),
+          sessions: d.sessions,
+          stickers: d.stickers,
+        );
 
   final clock = FakeClock(DateTime(2026, 12, 2, 9));
   final ticker = FakeTicker();
@@ -49,8 +61,9 @@ Future<Fakes> pumpHopApp(
   FakeSoundPlayer? sound,
   String path = '/',
   Brightness brightness = Brightness.light,
+  bool firstRun = false,
 }) async {
-  final fakes = Fakes(doc: doc, sound: sound);
+  final fakes = Fakes(doc: doc, sound: sound, firstRun: firstRun);
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   tester.platformDispatcher.platformBrightnessTestValue = brightness;
