@@ -35,4 +35,17 @@ class JsonFileStore implements DocStore {
       throw StorageException(e.message);
     }
   }
+
+  /// `hop_along.json` becomes `hop_along.corrupt.json` next to it.
+  @override
+  Future<void> keepCorrupt() async {
+    try {
+      final base = file.path.endsWith('.json')
+          ? file.path.substring(0, file.path.length - 5)
+          : file.path;
+      await file.rename('$base.corrupt.json');
+    } on FileSystemException catch (e) {
+      throw StorageException(e.message);
+    }
+  }
 }

@@ -80,4 +80,31 @@ void main() {
     expect(repo.doc.stickers, isEmpty);
     expect(repo.doc.sessions.single.finishedAt, isNotNull);
   });
+
+  test("reload after close keeps stickers", () async {
+    await repo.load();
+    final session = await playedSession([
+      MoveResult.done,
+      MoveResult.done,
+      MoveResult.done,
+      MoveResult.done,
+      MoveResult.done,
+    ]);
+    final outcome = await repo.finishSession(session.id, Random(1));
+    final reopened = ProgressRepository(store, clock);
+    final doc = await reopened.load();
+    expect(doc.stickers.map((s) => s.animalId), [outcome.sticker]);
+  });
+
+  test("corrupt file opens as empty and is kept aside", () async {
+    store.text = "{this is not json";
+    final doc = await repo.load();
+    expect(doc.stickers, isEmpty);
+    expect(doc.sessions, isEmpty);
+    expect(store.corruptText, "{this is not json");
+    expect(store.text, isNull);
+    await repo.startSession(["frog"]);
+    expect(store.text, contains("\"sessions\""));
+    expect(store.corruptText, "{this is not json");
+  });
 }

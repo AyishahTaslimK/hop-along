@@ -63,6 +63,8 @@ class ProgressRepository {
     try {
       return ProgressDoc.fromJson(jsonDecode(text) as Map<String, dynamic>);
     } on Object {
+      // Unreadable file: keep it aside and start with an empty book.
+      await _store.keepCorrupt();
       return const ProgressDoc();
     }
   }

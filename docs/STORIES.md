@@ -268,7 +268,7 @@ UX:
 - Accessibility: each cell is a button 100 pt+, label "Frog sticker" or "Not earned yet". Tapping an earned sticker plays its loop once and says its name; tapping an unearned one gives a soft wiggle.
 Risky: yes
 Verify: sim
-Status: todo
+Status: done
 
 ---
 

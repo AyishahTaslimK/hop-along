@@ -2,6 +2,10 @@
 abstract class DocStore {
   Future<String?> read();
   Future<void> write(String text);
+
+  /// Moves an unreadable document aside (kept for a person to look at) so
+  /// the next [read] returns null.
+  Future<void> keepCorrupt();
 }
 
 class StorageException implements Exception {

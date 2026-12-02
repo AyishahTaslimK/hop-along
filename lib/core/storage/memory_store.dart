@@ -7,6 +7,7 @@ class MemoryStore implements DocStore {
   String? text;
   bool failWrites = false;
   int writes = 0;
+  String? corruptText;
 
   @override
   Future<String?> read() async => text;
@@ -16,5 +17,11 @@ class MemoryStore implements DocStore {
     if (failWrites) throw StorageException('write failed');
     writes++;
     text = value;
+  }
+
+  @override
+  Future<void> keepCorrupt() async {
+    corruptText = text;
+    text = null;
   }
 }
