@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch screen: the background token (DESIGN.md), dark -->
+    <color name="launch_background">#1C130C</color>
+</resources>
