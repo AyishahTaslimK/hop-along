@@ -152,6 +152,7 @@ void main() {
   );
 
   r23Tests();
+  deleteAllTests();
 
   test('R18: a read that keeps failing opens read-only, never writes, '
       'never moves the file', () async {
@@ -216,6 +217,90 @@ class _FlakyStore extends MemoryStore {
     }
     return super.read();
   }
+}
+
+void deleteAllTests() {
+  final clock = FakeClock(DateTime(2026, 12, 2, 9));
+  const rich = ProgressDoc(
+    settings: Settings(
+      space: Space.small,
+      sessionsPerDay: 3,
+      musicOn: false,
+      safetyNoteSeen: true,
+    ),
+    sessions: [
+      Session(
+        id: 's-1',
+        localDate: '2026-12-01',
+        moves: [SessionMove('frog', MoveResult.done)],
+        finishedAt: '2026-12-01T09:00:00',
+      ),
+    ],
+    stickers: [Sticker('frog', '2026-12-01'), Sticker('owl', '2026-12-01')],
+  );
+
+  test('deleteAll removes stickers and sessions and resets the note', () async {
+    final store = MemoryStore(jsonEncode(rich.toJson()));
+    final repo = ProgressRepository(store, clock);
+    await repo.load();
+    final seen = <ProgressDoc>[];
+    repo.changes.listen(seen.add);
+    expect(await repo.deleteAll(), isTrue);
+    expect(repo.doc.stickers, isEmpty);
+    expect(repo.doc.sessions, isEmpty);
+    expect(repo.doc.settings.space, Space.small);
+    expect(repo.doc.settings.sessionsPerDay, 3);
+    expect(repo.doc.settings.musicOn, isFalse);
+    expect(repo.doc.settings.safetyNoteSeen, isFalse);
+    // One save, and it is what a relaunch reads.
+    expect(store.writes, 1);
+    final again = await ProgressRepository(store, clock).load();
+    expect(again.stickers, isEmpty);
+    expect(again.sessions, isEmpty);
+    expect(again.settings.safetyNoteSeen, isFalse);
+    expect(again.settings.sessionsPerDay, 3);
+    await Future<void>.delayed(Duration.zero);
+    expect(seen, hasLength(1));
+  });
+
+  test('deleteAll refuses in read-only mode and never writes', () async {
+    final store = _FlakyStore(3)..text = jsonEncode(rich.toJson());
+    final repo = ProgressRepository(store, clock);
+    await repo.load();
+    expect(repo.readOnly, isTrue);
+    expect(await repo.deleteAll(), isFalse);
+    expect(store.writes, 0);
+    expect(store.text, jsonEncode(rich.toJson()));
+  });
+
+  test('deleteAll with a failing save changes nothing and throws', () async {
+    final store = MemoryStore(jsonEncode(rich.toJson()));
+    final repo = ProgressRepository(store, clock);
+    await repo.load();
+    store.failWrites = true;
+    await expectLater(repo.deleteAll(), throwsA(isA<StorageException>()));
+    expect(repo.doc.stickers, hasLength(2));
+    expect(repo.doc.settings.safetyNoteSeen, isTrue);
+    expect(store.text, jsonEncode(rich.toJson()));
+    // The queue still works afterwards.
+    store.failWrites = false;
+    expect(await repo.deleteAll(), isTrue);
+    expect(repo.doc.stickers, isEmpty);
+  });
+
+  test('deleteAll is not undone by a save queued around it', () async {
+    final store = MemoryStore(jsonEncode(rich.toJson()));
+    final repo = ProgressRepository(store, clock);
+    await repo.load();
+    final start = repo.startSession(['frog']);
+    final delete = repo.deleteAll();
+    await Future.wait([start, delete]);
+    final doc = await ProgressRepository(store, clock).load();
+    // The old stickers and session never come back.
+    expect(doc.stickers, isEmpty);
+    expect(doc.sessions.map((s) => s.id), isNot(contains('s-1')));
+    expect(doc.settings.safetyNoteSeen, isFalse);
+  });
 }
 
 void r23Tests() {

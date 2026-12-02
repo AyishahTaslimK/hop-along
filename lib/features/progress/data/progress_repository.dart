@@ -141,6 +141,34 @@ class ProgressRepository {
     );
   }
 
+  /// Delete all progress: no sessions, no stickers, settings kept except
+  /// `safetyNoteSeen` (false, so the note shows again). ONE save through the
+  /// writer queue; a failed save puts the old doc back and throws [StorageException]. Refuses (false, nothing
+  /// written) in read-only mode, where the file on disk is not ours to
+  /// replace.
+  Future<bool> deleteAll() async {
+    if (_readOnly) return false;
+    final next = ProgressDoc(
+      settings: _doc.settings.copyWith(safetyNoteSeen: false),
+    );
+    final text = jsonEncode(next.toJson());
+    final before = _doc;
+    // Memory first (not announced), so a save queued after this one writes
+    // the emptied doc, never the old one.
+    _doc = next;
+    final write = _queue.then((_) => _store.write(text));
+    _queue = write.catchError((Object _) {});
+    try {
+      await write;
+    } on Object {
+      if (identical(_doc, next)) _doc = before;
+      rethrow;
+    }
+    _outcomes.clear();
+    _changes.add(next);
+    return true;
+  }
+
   /// Saves a new open session for today before the move card shows.
   Future<Session> startSession(List<String> moveIds) async {
     await _tryLeaveReadOnly();

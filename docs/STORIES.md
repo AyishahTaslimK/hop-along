@@ -353,7 +353,7 @@ UX:
 - Flow: Delete -> stickers and sessions removed, settings kept except safety note -> home with the safety-note sheet (first-run behaviour). Cancel -> parent unchanged.
 Risky: yes
 Verify: sim
-Status: todo
+Status: done (screenshots deferred, see DEVICE.md)
 
 ---
 
