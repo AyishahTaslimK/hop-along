@@ -14,12 +14,16 @@ class CountdownRing extends StatelessWidget {
     this.child,
     this.widthFactor = HopSize.ringWidthFactor,
     this.fillColor,
+    this.full = false,
   });
 
   final double remaining;
   final Widget? child;
   final double widthFactor;
   final Color? fillColor;
+
+  /// Draws the whole ring in the fill colour (a finished move).
+  final bool full;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +33,7 @@ class CountdownRing extends StatelessWidget {
       dimension: side,
       child: CustomPaint(
         painter: _RingPainter(
-          remaining: remaining.clamp(0.0, 1.0),
+          remaining: full ? 1.0 : remaining.clamp(0.0, 1.0),
           fill: fillColor ?? t.ringFill,
           track: t.ringTrack,
         ),

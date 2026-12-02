@@ -170,6 +170,7 @@ class _MoveCardScreenState extends ConsumerState<MoveCardScreen> {
                     remaining:
                         session.remaining.inMilliseconds /
                         MoveTimer.total.inMilliseconds,
+                    full: session.phase == MovePhase.finished,
                     fillColor: session.phase == MovePhase.finished
                         ? t.sun
                         : null,
@@ -219,21 +220,29 @@ class _RingCentre extends StatelessWidget {
         padding: const EdgeInsets.all(HopSpace.xl),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text('Well done', style: context.type.title),
+          child: _Pop(child: Text('Well done', style: context.type.title)),
         ),
       ),
       MovePhase.paused => Padding(
         padding: const EdgeInsets.all(HopSpace.xxl),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Paused', style: context.type.headline),
-              Text(seconds, style: context.type.title),
-              StartButton(onPressed: onStart),
-            ],
-          ),
+        // Only the words shrink; Start keeps its 96 pt.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Paused', style: context.type.headline),
+                    Text(seconds, style: context.type.title),
+                  ],
+                ),
+              ),
+            ),
+            StartButton(onPressed: onStart),
+          ],
         ),
       ),
     };
@@ -244,6 +253,47 @@ class _RingCentre extends StatelessWidget {
     data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
     child: Text(seconds, style: context.type.display),
   );
+}
+
+/// Scale pop for the Well done burst. Skipped when animations are off.
+class _Pop extends StatefulWidget {
+  const _Pop({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Pop> createState() => _PopState();
+}
+
+class _PopState extends State<_Pop> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: HopMotion.cheerPop,
+  );
+  late final Animation<double> _scale = Tween<double>(
+    begin: 0.6,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _c, curve: Curves.elasticOut));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+    } else if (!_c.isAnimating && _c.value == 0) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ScaleTransition(scale: _scale, child: widget.child);
 }
 
 class _SoundOffBanner extends StatelessWidget {

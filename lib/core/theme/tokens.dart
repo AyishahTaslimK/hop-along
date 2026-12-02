@@ -26,6 +26,7 @@ abstract final class HopSize {
   static const double goButton = 168;
   static const double goHalo = 14;
   static const double lip = 3;
+  static const double hairline = 1;
   static const double ringStroke = 20;
   static const double ringWidthFactor = 0.72;
   static const double startButton = 96;
@@ -43,6 +44,7 @@ abstract final class HopMotion {
   static const Duration pressDown = Duration(milliseconds: 90);
   static const Duration pressUp = Duration(milliseconds: 250);
   static const double pressScale = 0.94;
+  static const Duration cheerPop = Duration(milliseconds: 400);
   static const Duration stickerPop = Duration(milliseconds: 450);
   static const Duration reducedFade = Duration(milliseconds: 200);
   static const Duration animalFrame = Duration(milliseconds: 450);

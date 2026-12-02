@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hop_along/core/theme/hop_theme.dart';
+import 'package:hop_along/core/theme/tokens.dart';
 import 'package:hop_along/core/widgets/animal_ids.dart';
 import 'package:hop_along/core/widgets/animal_view.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
-import 'package:material_ui/material_ui.dart' show Scaffold;
+import 'package:material_ui/material_ui.dart' show Icon, Icons, Scaffold;
 
 import '../../helpers/pump_app.dart';
 
@@ -74,5 +78,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Go'), findsOneWidget);
     expect(find.byType(Scaffold), findsOneWidget);
+  });
+
+  testWidgets('R6: every cell is a surface card with a border', (tester) async {
+    await pumpHopApp(tester, path: '/stickers');
+    final surface = tester.element(find.byType(Scaffold)).tokens.surface;
+    final cards = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .where((d) {
+          final deco = d.decoration;
+          return deco is BoxDecoration &&
+              deco.color == surface &&
+              deco.border != null &&
+              deco.borderRadius == BorderRadius.circular(HopRadius.card);
+        });
+    expect(cards, hasLength(30));
+  });
+
+  testWidgets('R17: back icon follows the platform', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await pumpHopApp(tester, path: '/stickers');
+    final icon = tester.widget<Icon>(
+      find.descendant(of: find.byTooltip('Back'), matching: find.byType(Icon)),
+    );
+    expect(icon.icon, Icons.arrow_back);
   });
 }

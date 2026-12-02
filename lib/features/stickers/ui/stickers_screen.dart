@@ -44,7 +44,7 @@ class StickersScreen extends ConsumerWidget {
                     ),
                     onPressed: () =>
                         context.canPop() ? context.pop() : context.go('/'),
-                    icon: const Icon(Icons.arrow_back_ios_new),
+                    icon: Icon(Icons.adaptive.arrow_back),
                   ),
                   Expanded(
                     child: Text('Sticker book', style: context.type.title),
@@ -186,18 +186,28 @@ class _StickerCellState extends ConsumerState<_StickerCell> {
         onTap: _tap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: HopSize.stickerCellMin),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              art,
-              const SizedBox(height: HopSpace.xs),
-              if (widget.earned)
-                Text(
-                  widget.name,
-                  textAlign: TextAlign.center,
-                  style: context.type.callout.copyWith(color: t.text),
-                ),
-            ],
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: t.surface,
+              borderRadius: BorderRadius.circular(HopRadius.card),
+              border: Border.all(color: t.ringTrack, width: HopSize.hairline),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(HopSpace.s),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  art,
+                  const SizedBox(height: HopSpace.xs),
+                  if (widget.earned)
+                    Text(
+                      widget.name,
+                      textAlign: TextAlign.center,
+                      style: context.type.caption.copyWith(color: t.text),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
