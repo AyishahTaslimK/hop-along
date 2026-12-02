@@ -124,7 +124,7 @@ UX:
 - Accessibility: parade is one decorative image, label "Today's animals: frog, flamingo, bear, giraffe, duck". Go 168 pt circle with halo. Grown-ups 44 pt.
 Risky: no
 Verify: sim
-Status: todo
+Status: done
 
 ### S-004 Child does a timed move
 As a child, I tap Start, move for 20 seconds while the big ring counts

@@ -2,12 +2,19 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/home/ui/home_screen.dart';
+import '../../features/session/ui/move_card_screen.dart';
+import '../../features/stickers/ui/stickers_screen.dart';
 import '../widgets/design_gallery_screen.dart';
 
 GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
   initialLocation: initialLocation,
   routes: [
     GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+    GoRoute(path: '/move', builder: (context, state) => const MoveCardScreen()),
+    GoRoute(
+      path: '/stickers',
+      builder: (context, state) => const StickersScreen(),
+    ),
     // Debug builds only: the gallery is not reachable in release.
     if (kDebugMode)
       GoRoute(

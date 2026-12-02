@@ -5,10 +5,16 @@ import '../theme/tokens.dart';
 
 /// The big round Go button: 168 pt circle with a ringTrack halo.
 class GoButton extends StatefulWidget {
-  const GoButton({super.key, required this.onPressed, this.label = 'Go'});
+  const GoButton({
+    super.key,
+    required this.onPressed,
+    this.label = 'Go',
+    this.semanticLabel,
+  });
 
   final VoidCallback? onPressed;
   final String label;
+  final String? semanticLabel;
 
   @override
   State<GoButton> createState() => _GoButtonState();
@@ -27,7 +33,7 @@ class _GoButtonState extends State<GoButton> {
     return Semantics(
       button: true,
       enabled: widget.onPressed != null,
-      label: widget.label,
+      label: widget.semanticLabel ?? widget.label,
       excludeSemantics: true,
       onTap: widget.onPressed,
       child: GestureDetector(

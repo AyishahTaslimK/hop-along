@@ -11,11 +11,15 @@ class ChildButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.secondary = false,
+    this.badge,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool secondary;
+
+  /// Small count shown after the label, for example the sticker count.
+  final String? badge;
 
   @override
   State<ChildButton> createState() => _ChildButtonState();
@@ -36,7 +40,9 @@ class _ChildButtonState extends State<ChildButton> {
     return Semantics(
       button: true,
       enabled: widget.onPressed != null,
-      label: widget.label,
+      label: widget.badge == null
+          ? widget.label
+          : '${widget.label}, ${widget.badge}',
       excludeSemantics: true,
       onTap: widget.onPressed,
       child: GestureDetector(
@@ -64,9 +70,34 @@ class _ChildButtonState extends State<ChildButton> {
               borderRadius: BorderRadius.circular(HopRadius.full),
               border: Border.all(color: t.accentEdge, width: HopSize.lip),
             ),
-            child: Text(
-              widget.label,
-              style: context.type.headline.copyWith(color: labelColor),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    textAlign: TextAlign.center,
+                    style: context.type.headline.copyWith(color: labelColor),
+                  ),
+                ),
+                if (widget.badge != null) ...[
+                  const SizedBox(width: HopSpace.s),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: HopSpace.s,
+                      vertical: HopSpace.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: t.accent,
+                      borderRadius: BorderRadius.circular(HopRadius.full),
+                    ),
+                    child: Text(
+                      widget.badge!,
+                      style: context.type.callout.copyWith(color: t.onAccent),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),

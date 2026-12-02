@@ -6,7 +6,7 @@ Mode: auto
 Phase: build
 Milestone: M1
 Base: 03be4ec
-Loop: M0 done (no review in auto mode); emulator screenshots in docs/screenshots/m0
+Loop: M0 done; M1 in progress: S-003 done (e2e files written, run on emulator in build-and-verify)
 Deferred: device 1, store 0, manual 1, stuck 0
 Read first: docs/ARCHITECTURE.md, docs/STORIES.md M1
 Open findings: none
