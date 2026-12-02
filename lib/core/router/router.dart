@@ -7,9 +7,11 @@ import '../../features/session/ui/all_done_screen.dart';
 import '../../features/session/ui/move_card_screen.dart';
 import '../../features/stickers/ui/stickers_screen.dart';
 import 'debug_routes.dart';
+import 'route_watch.dart';
 import '../widgets/design_gallery_screen.dart';
 
 GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
+  observers: [routeWatch],
   initialLocation: initialLocation,
   routes: [
     GoRoute(path: '/', builder: (context, state) => const HomeScreen()),

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers.dart';
+import '../../../core/router/route_watch.dart';
 import '../../../core/router/sheets.dart';
 import '../../../core/theme/hop_theme.dart';
 import '../../../core/theme/tokens.dart';
@@ -35,9 +36,8 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
   static const _largeText = 1.5;
-  static const _noteRetries = 120;
 
   /// True from the Go tap until the move card is gone again (Stop, back, or
   /// the session ends): ignores a second tap, also during the push.
@@ -46,21 +46,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// True while the first-run safety note is open.
   bool _noteOpen = false;
 
-  /// Shows the locked safety note as soon as the doc says it was not seen
-  /// and this screen is the one on top. Retries each frame while another
-  /// route (for example Grown-ups, after delete all progress) is leaving.
-  void _checkNote([int tries = 0]) {
+  /// Shows the locked safety note once the doc says it was not seen and this
+  /// screen is the one on top. No retries: if another route is on top (for
+  /// example Grown-ups, after delete all progress), [didPopNext] checks
+  /// again when this screen is back on top.
+  void _checkNote() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || _noteOpen) return;
       final doc = ref.read(progressDocProvider).value;
       if (doc == null || doc.settings.safetyNoteSeen) return;
-      if (!(ModalRoute.of(context)?.isCurrent ?? false)) {
-        if (tries < _noteRetries) {
-          WidgetsBinding.instance.scheduleFrame();
-          _checkNote(tries + 1);
-        }
-        return;
-      }
+      if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
       _noteOpen = true;
       try {
         await openSafetyNote(context, locked: true);
@@ -69,14 +64,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
       if (mounted) _checkNote();
     });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) routeWatch.subscribe(this, route);
+  }
+
+  @override
+  void didPopNext() => _checkNote();
+
+  @override
+  void dispose() {
+    routeWatch.unsubscribe(this);
+    super.dispose();
   }
 
   bool _gateOpen = false;
 
+  /// False while the doc loads or the first-run note is still due: Go,
+  /// Stickers and Grown-ups then do nothing, so no other screen can be
+  /// on top when the note is due.
+  bool get _ready =>
+      ref.read(progressDocProvider).value?.settings.safetyNoteSeen ?? false;
+
   /// The Grown-ups button: the gate sheet, then the parent screen. A second
   /// tap while the sheet is open does nothing.
   Future<void> _openGate() async {
-    if (_gateOpen) return;
+    if (_gateOpen || !_ready) return;
     _gateOpen = true;
     try {
       final solved = await openParentGate(context);
@@ -93,7 +111,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _go(List<String> plan) async {
-    if (_starting) return;
+    if (_starting || !_ready) return;
     _starting = true;
     try {
       await ref.read(sessionControllerProvider.notifier).start(plan);
@@ -191,7 +209,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       label: 'Stickers',
                       secondary: true,
                       badge: '${doc?.stickers.length ?? 0}',
-                      onPressed: () => context.push('/stickers'),
+                      onPressed: () {
+                        if (_ready) context.push<void>('/stickers');
+                      },
                     ),
                     const SizedBox(height: HopSpace.l),
                   ],
