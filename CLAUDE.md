@@ -45,5 +45,5 @@ docs/deferred/.
 Chosen: flutter_riverpod, go_router, flutter_svg, path_provider, flutter_tts,
 audioplayers, wakelock_plus, flutter_volume_controller, material_ui (Flutter
 now deprecates `package:flutter/material.dart`; import `material_ui`),
-date_logic (path `../shared/packages/date_logic`). Rejected: drift,
+date_logic (path `../shared/packages/date_logic`), cupertino_ui (ADR 0007, iOS stop alert). Rejected: drift,
 shared_preferences, mocktail, any backend SDK. No new package without an ADR.

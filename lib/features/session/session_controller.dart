@@ -212,6 +212,7 @@ class SessionController extends Notifier<SessionState?> {
     if (_advanceTimer != null) return;
     final at = state?.index;
     _advanceTimer = Timer(_cheerPause, () {
+      _advanceTimer = null;
       if (state?.index == at) _next();
     });
   }
