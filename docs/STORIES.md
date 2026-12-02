@@ -197,7 +197,7 @@ UX:
 - Skip: "Skip" pill under the ring, 72 pt; skipped dot hollow with a dash.
 Risky: no
 Verify: sim
-Status: todo
+Status: done
 
 ### S-006 Child earns a sticker
 As a child who finished five moves, I see a new animal sticker spin in

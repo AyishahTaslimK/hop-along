@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/platform/wake_lock.dart';
@@ -6,6 +7,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/hop_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/animal_view.dart';
+import '../../../core/widgets/child_button.dart';
 import '../../../core/widgets/countdown_ring.dart';
 import '../../../core/widgets/progress_dots.dart';
 import '../../../core/widgets/start_button.dart';
@@ -27,6 +29,7 @@ class _MoveCardScreenState extends ConsumerState<MoveCardScreen> {
   );
   late final WakeLock _wakeLock = ref.read(wakeLockProvider);
   late final AppLifecycleListener _lifecycle;
+  bool _asking = false;
 
   @override
   void initState() {
@@ -49,6 +52,23 @@ class _MoveCardScreenState extends ConsumerState<MoveCardScreen> {
     super.dispose();
   }
 
+  /// Pauses the move and asks whether to stop today's moves.
+  Future<void> _askStop() async {
+    if (_asking) return;
+    _asking = true;
+    _controller.pause();
+    final stop = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const _StopAlert(),
+    );
+    _asking = false;
+    if (stop ?? false) {
+      await _controller.stop();
+      if (mounted) context.go('/');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionControllerProvider);
@@ -57,70 +77,109 @@ class _MoveCardScreenState extends ConsumerState<MoveCardScreen> {
     final big = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
     final width = MediaQuery.sizeOf(context).width;
     final move = moveById(session.moveId);
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: HopSpace.screenMargin,
-          ),
-          child: Column(
-            children: [
-              const SizedBox(height: HopSpace.s),
-              ProgressDots(
-                current: session.index,
-                states: [
-                  for (final r in session.results)
-                    switch (r) {
-                      MoveResult.done => DotState.done,
-                      MoveResult.skipped => DotState.skipped,
-                      null => DotState.pending,
-                    },
-                ],
-              ),
-              if (session.soundOff) const _SoundOffBanner(),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Center(
-                    child: Column(
-                      children: [
-                        const SizedBox(height: HopSpace.l),
-                        AnimalView(
-                          animalId: move.id,
-                          size: width * (big ? 0.30 : 0.58),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _askStop();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: HopSpace.screenMargin,
+            ),
+            child: Column(
+              children: [
+                const SizedBox(height: HopSpace.s),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(
+                            HopSize.stopButton,
+                            HopSize.stopButton,
+                          ),
                         ),
-                        const SizedBox(height: HopSpace.l),
-                        Text(
-                          move.prompt,
-                          textAlign: TextAlign.center,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          textScaler: MediaQuery.textScalerOf(context)
-                              .clamp(maxScaleFactor: 1.1),
-                          style: context.type.title,
+                        onPressed: _askStop,
+                        child: Text(
+                          'Stop',
+                          style: context.type.callout.copyWith(
+                            color: t.accentText,
+                          ),
                         ),
+                      ),
+                    ),
+                    ProgressDots(
+                      current: session.index,
+                      states: [
+                        for (final r in session.results)
+                          switch (r) {
+                            MoveResult.done => DotState.done,
+                            MoveResult.skipped => DotState.skipped,
+                            null => DotState.pending,
+                          },
                       ],
+                    ),
+                  ],
+                ),
+                if (session.soundOff) const _SoundOffBanner(),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Center(
+                      child: Column(
+                        children: [
+                          const SizedBox(height: HopSpace.l),
+                          AnimalView(
+                            animalId: move.id,
+                            size: width * (big ? 0.30 : 0.58),
+                          ),
+                          const SizedBox(height: HopSpace.l),
+                          Text(
+                            move.prompt,
+                            textAlign: TextAlign.center,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            textScaler: MediaQuery.textScalerOf(context)
+                                .clamp(maxScaleFactor: 1.1),
+                            style: context.type.title,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: HopSpace.l),
-              Semantics(
-                label: '${_spokenSeconds(session.remaining)} seconds left',
-                container: true,
-                child: CountdownRing(
-                  widthFactor: big ? 0.6 : HopSize.ringWidthFactor,
-                  remaining:
-                      session.remaining.inMilliseconds /
-                      MoveTimer.total.inMilliseconds,
-                  fillColor: session.phase == MovePhase.finished ? t.sun : null,
-                  child: _RingCentre(
-                    session: session,
-                    onStart: _controller.startMove,
+                const SizedBox(height: HopSpace.l),
+                Semantics(
+                  label: '${_spokenSeconds(session.remaining)} seconds left',
+                  container: true,
+                  child: CountdownRing(
+                    widthFactor: big ? 0.6 : HopSize.ringWidthFactor,
+                    remaining:
+                        session.remaining.inMilliseconds /
+                        MoveTimer.total.inMilliseconds,
+                    fillColor: session.phase == MovePhase.finished
+                        ? t.sun
+                        : null,
+                    child: _RingCentre(
+                      session: session,
+                      onStart: _controller.startMove,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: HopSpace.l),
-            ],
+                const SizedBox(height: HopSpace.l),
+                ChildButton(
+                  label: 'Skip',
+                  secondary: true,
+                  onPressed: session.phase == MovePhase.finished
+                      ? null
+                      : _controller.skip,
+                ),
+                const SizedBox(height: HopSpace.l),
+              ],
+            ),
           ),
         ),
       ),
@@ -196,6 +255,32 @@ class _SoundOffBanner extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _StopAlert extends StatelessWidget {
+  const _StopAlert();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return AlertDialog(
+      title: Text("Stop today's moves?", style: context.type.title),
+      content: Text('Moves you finished are kept.', style: context.type.body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text('Keep moving', style: context.type.headline),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(
+            'Stop',
+            style: context.type.headline.copyWith(color: t.destructive),
+          ),
+        ),
+      ],
     );
   }
 }

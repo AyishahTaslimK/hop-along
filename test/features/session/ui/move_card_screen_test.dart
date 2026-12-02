@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show AlertDialog, Scaffold;
 import 'package:hop_along/features/moves/domain/moves.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
 
@@ -116,5 +117,63 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.text(banner), findsNothing);
+  });
+
+  testWidgets("skip moves on without the cheer", (tester) async {
+    final fakes = await pumpHopApp(tester);
+    await tester.tap(find.text("Go"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Skip"));
+    await tester.pumpAndSettle();
+    expect(fakes.sound.played, isNot(contains("cheer")));
+    expect(fakes.speech.spoken, [promptOf(fakes, 0), promptOf(fakes, 1)]);
+    expect(find.text(promptOf(fakes, 1)), findsOneWidget);
+    expect(find.text("Start"), findsOneWidget);
+  });
+
+  testWidgets("stop alert pauses and keep moving resumes paused", (
+    tester,
+  ) async {
+    final fakes = await pumpHopApp(tester);
+    await tester.tap(find.text("Go"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Start"));
+    await tester.pump();
+    fakes.clock.advance(const Duration(seconds: 5));
+    await tester.tap(find.text("Stop"));
+    await tester.pumpAndSettle();
+    expect(find.text("Stop today's moves?"), findsOneWidget);
+    expect(find.text("Moves you finished are kept."), findsOneWidget);
+    expect(fakes.sound.musicOn, isFalse);
+    fakes.clock.advance(const Duration(minutes: 1));
+    fakes.ticker.fire();
+    await tester.tap(find.text("Keep moving"));
+    await tester.pumpAndSettle();
+    expect(find.text("Stop today's moves?"), findsNothing);
+    expect(find.text("Paused"), findsOneWidget);
+    expect(find.text("15"), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: find.byType(Scaffold), matching: find.text("Stop")),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text("Stop"),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Hop Along"), findsOneWidget);
+    expect(fakes.wakeLock.enabled, isFalse);
+  });
+
+  testWidgets("system back opens the stop alert", (tester) async {
+    await pumpHopApp(tester);
+    await tester.tap(find.text("Go"));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text("Stop today's moves?"), findsOneWidget);
+    expect(find.text("Keep moving"), findsOneWidget);
   });
 }

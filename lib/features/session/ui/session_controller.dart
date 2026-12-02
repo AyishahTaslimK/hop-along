@@ -190,6 +190,36 @@ class SessionController extends Notifier<SessionState?> {
     _openCard();
   }
 
+  /// Skip: next card, no cheer, no penalty. Saved as skipped.
+  Future<void> skip() async {
+    final s = state;
+    if (s == null || s.phase == MovePhase.finished) return;
+    _cancelAll();
+    _timer = MoveTimer();
+    unawaited(ref.read(soundPlayerProvider).stopMusic());
+    unawaited(ref.read(speechProvider).stop());
+    final results = [...s.results]..[s.index] = MoveResult.skipped;
+    state = s.copyWith(results: results);
+    try {
+      await ref
+          .read(progressRepositoryProvider)
+          .recordResult(s.sessionId, s.index, MoveResult.skipped);
+    } on Object catch (e) {
+      debugPrint('saving result failed: $e');
+    }
+    if (state?.sessionId != s.sessionId || state?.index != s.index) return;
+    _next();
+  }
+
+  /// Stop: leave the session. Finished moves stay saved, the session stays
+  /// unfinished, so it gives no sticker and does not count toward the limit.
+  Future<void> stop() async {
+    _cancelAll();
+    unawaited(ref.read(soundPlayerProvider).stopMusic());
+    unawaited(ref.read(speechProvider).stop());
+    state = null;
+  }
+
   /// The move-card screen closed: stop everything that runs by itself.
   void cardClosed() {
     _cancelAll();
