@@ -498,7 +498,7 @@ Tests:
 - docs/deferred/STORE.md rows: signing keys, Play internal track, TestFlight (needs Mac + Apple Developer account)
 Risky: no
 Verify: sim + store
-Status: todo
+Status: done (config and tests; release build run in DEV-17, uploads in STORE-7 to STORE-9)
 
 ---
 
