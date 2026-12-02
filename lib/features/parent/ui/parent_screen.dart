@@ -131,7 +131,7 @@ class _Row extends StatelessWidget {
           child: Text(
             label,
             style: context.type.body.copyWith(
-              color: destructive ? Theme.of(context).colorScheme.error : t.text,
+              color: destructive ? t.destructive : t.text,
             ),
           ),
         ),

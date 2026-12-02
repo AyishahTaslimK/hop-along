@@ -38,19 +38,15 @@ class ParentGateSheet extends ConsumerStatefulWidget {
 
 class _ParentGateSheetState extends ConsumerState<ParentGateSheet>
     with TickerProviderStateMixin {
-  static const _holdFor = Duration(seconds: 3);
-  static const _drain = Duration(milliseconds: 250);
-  static const _shake = Duration(milliseconds: 300);
-  static const _shakeTravel = 12.0;
   static const _maxDigits = 2;
 
   late final AnimationController _hold = AnimationController(
     vsync: this,
-    duration: _holdFor,
+    duration: HopMotion.gateHold,
   )..addStatusListener(_holdStatus);
   late final AnimationController _shaker = AnimationController(
     vsync: this,
-    duration: _shake,
+    duration: HopMotion.gateShake,
   );
 
   GateSum? _sum;
@@ -77,15 +73,21 @@ class _ParentGateSheetState extends ConsumerState<ParentGateSheet>
     });
   }
 
-  void _down() {
-    if (_sum != null) return;
+  /// The finger that holds. A second finger is ignored.
+  int? _pointer;
+
+  void _down(int pointer) {
+    if (_sum != null || _pointer != null) return;
+    _pointer = pointer;
     setState(() => _message = null);
     _hold.forward(from: 0);
   }
 
-  void _up() {
+  void _up(int pointer) {
+    if (pointer != _pointer) return;
+    _pointer = null;
     if (_sum != null || _hold.isCompleted) return;
-    _hold.animateBack(0, duration: _drain);
+    _hold.animateBack(0, duration: HopMotion.gateDrain);
     setState(() => _message = 'Keep holding for 3 seconds.');
   }
 
@@ -161,6 +163,10 @@ class _ParentGateSheetState extends ConsumerState<ParentGateSheet>
     );
   }
 
+  static const _holdBox = Size.square(
+    HopSize.holdButton + HopSize.holdRing * 2,
+  );
+
   Widget _holdPart(BuildContext context) {
     final t = context.tokens;
     return Column(
@@ -173,9 +179,15 @@ class _ParentGateSheetState extends ConsumerState<ParentGateSheet>
           child: Listener(
             key: holdButtonKey,
             behavior: HitTestBehavior.opaque,
-            onPointerDown: (_) => _down(),
-            onPointerUp: (_) => _up(),
-            onPointerCancel: (_) => _up(),
+            onPointerDown: (e) => _down(e.pointer),
+            onPointerMove: (e) {
+              if (e.pointer == _pointer &&
+                  !(Offset.zero & _holdBox).contains(e.localPosition)) {
+                _up(e.pointer);
+              }
+            },
+            onPointerUp: (e) => _up(e.pointer),
+            onPointerCancel: (e) => _up(e.pointer),
             child: AnimatedBuilder(
               animation: _hold,
               builder: (context, _) => CustomPaint(
@@ -235,7 +247,7 @@ class _ParentGateSheetState extends ConsumerState<ParentGateSheet>
           builder: (context, child) => Transform.translate(
             offset: Offset(
               math.sin(_shaker.value * math.pi * 4) *
-                  _shakeTravel *
+                  HopSize.gateShakeTravel *
                   (1 - _shaker.value),
               0,
             ),

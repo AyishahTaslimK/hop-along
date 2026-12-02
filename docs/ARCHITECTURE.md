@@ -23,7 +23,7 @@ lib/
   core/
     clock/                  Clock (now, localDate) + SystemClock; only place that reads time
     theme/                  tokens from DESIGN.md: ColorScheme light/dark, TextTheme, HopTokens ThemeExtension
-    router/                 go_router: / , /move, /done, /stickers, /parent; sheets.dart opens the safety note and gate sheets for any feature
+    router/                 go_router: / , /move, /done, /stickers, /parent; sheets.dart opens the safety note and gate sheets for any feature (ADR 0008)
     storage/                DocStore: JsonFileStore (atomic write) + MemoryStore (tests)
     platform/               interfaces + real wrappers: Speech (flutter_tts), SoundPlayer (audioplayers),
                             WakeLock (wakelock_plus), VolumeProbe (flutter_volume_controller)

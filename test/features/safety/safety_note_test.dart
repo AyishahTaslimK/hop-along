@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hop_along/core/router/sheets.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
 import 'package:hop_along/features/session/ui/move_card_screen.dart';
 
@@ -75,9 +75,10 @@ void main() {
   testWidgets('from Grown-ups it can be dismissed', (tester) async {
     final fakes = await pumpHopApp(tester);
     expect(find.text('Before you start'), findsNothing);
-    final home = tester.element(find.text('Go'));
+    unawaited(GoRouter.of(tester.element(find.text('Go'))).push('/parent'));
+    await tester.pumpAndSettle();
     for (final how in ['ok', 'scrim', 'swipe', 'back']) {
-      unawaited(openSafetyNote(home, locked: false));
+      await tester.tap(find.text('Read the safety note'));
       await tester.pumpAndSettle();
       expect(find.text('Before you start'), findsOneWidget, reason: how);
       switch (how) {

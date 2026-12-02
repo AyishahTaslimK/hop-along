@@ -187,4 +187,37 @@ void main() {
     expect(find.byType(ParentScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('R6: a second finger does not restart or end the hold', (
+    tester,
+  ) async {
+    await pumpHopApp(tester);
+    await _openGate(tester);
+    final c = tester.getCenter(find.byKey(holdButtonKey));
+    final g1 = await tester.startGesture(c, pointer: 1);
+    await tester.pump(const Duration(seconds: 1));
+    final g2 = await tester.startGesture(c + const Offset(5, 0), pointer: 2);
+    await tester.pump(const Duration(seconds: 1));
+    await g2.up();
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pumpAndSettle();
+    // The first finger kept holding the whole time: 3 s passed.
+    expect(_sumText, findsOneWidget);
+    await g1.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('R6: sliding off the button ends the hold', (tester) async {
+    await pumpHopApp(tester);
+    await _openGate(tester);
+    final c = tester.getCenter(find.byKey(holdButtonKey));
+    final g = await tester.startGesture(c);
+    await tester.pump(const Duration(seconds: 1));
+    await g.moveTo(c + const Offset(0, 200));
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Keep holding for 3 seconds.'), findsOneWidget);
+    expect(_sumText, findsNothing);
+    await g.up();
+    await tester.pumpAndSettle();
+  });
 }

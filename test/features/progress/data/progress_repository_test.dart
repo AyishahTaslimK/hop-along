@@ -371,7 +371,7 @@ void r23Tests() {
 
 /// The first write throws, later ones work.
 class _FirstWriteFails extends MemoryStore {
-  _FirstWriteFails(String text) : super(text);
+  _FirstWriteFails(super.text);
   bool _failed = false;
 
   @override

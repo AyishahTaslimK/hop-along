@@ -44,6 +44,7 @@ abstract final class HopSize {
   static const double rowMin = 48;
   static const double holdRing = 10;
   static const double holdRingStroke = 10;
+  static const double gateShakeTravel = 12;
 }
 
 /// Motion timings from DESIGN.md.
@@ -55,6 +56,9 @@ abstract final class HopMotion {
   static const Duration stickerPop = Duration(milliseconds: 450);
   static const Duration reducedFade = Duration(milliseconds: 200);
   static const Duration animalFrame = Duration(milliseconds: 450);
+  static const Duration gateHold = Duration(seconds: 3);
+  static const Duration gateDrain = Duration(milliseconds: 250);
+  static const Duration gateShake = Duration(milliseconds: 300);
 }
 
 /// Colour roles and type ramp from DESIGN.md, light and dark.
