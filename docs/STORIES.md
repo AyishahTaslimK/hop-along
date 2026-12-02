@@ -87,7 +87,7 @@ Tests:
 Notes: assets/animals already exist (node tools/build-art.js); add `assets/animals/` to pubspec. No raw colours outside lib/core/theme.
 Risky: no
 Verify: sim
-Status: todo
+Status: done
 
 ---
 

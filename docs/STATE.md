@@ -1,6 +1,6 @@
 # State
 
-Next: prd-build M0, story S-002 (S-001 done)
+Next: build-and-verify for M0, then prd-build M1
 
 Mode: auto
 Phase: build
