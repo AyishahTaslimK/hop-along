@@ -31,7 +31,10 @@ class _AnimalViewState extends ConsumerState<AnimalView> {
   TickerHandle? _handle;
   bool _second = false;
 
-  bool get _animates => widget.mode == AnimalMode.normal;
+  int _zStep = 0;
+
+  bool get _animates =>
+      widget.mode == AnimalMode.normal || widget.mode == AnimalMode.sleep;
 
   @override
   void didChangeDependencies() {
@@ -51,6 +54,16 @@ class _AnimalViewState extends ConsumerState<AnimalView> {
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (!_animates || reduce) {
       _second = false;
+      _zStep = 0;
+      return;
+    }
+    if (widget.mode == AnimalMode.sleep) {
+      _handle = ref
+          .read(tickerProvider)
+          .start(
+            HopMotion.sleepZStep,
+            () => setState(() => _zStep = (_zStep + 1) % HopMotion.sleepZSteps),
+          );
       return;
     }
     _handle = ref
@@ -95,6 +108,23 @@ class _AnimalViewState extends ConsumerState<AnimalView> {
                     : null,
               ),
             ),
+            if (widget.mode == AnimalMode.sleep)
+              AnimatedPositioned(
+                duration: _zStep == 0 ? Duration.zero : HopMotion.sleepZStep,
+                left: widget.size * 0.72,
+                top: widget.size * (0.3 - _zStep * HopMotion.sleepZRise),
+                child: AnimatedOpacity(
+                  duration: _zStep == 0 ? Duration.zero : HopMotion.sleepZStep,
+                  opacity: 1 - _zStep / HopMotion.sleepZSteps,
+                  child: Text(
+                    'z',
+                    style: context.type.headline.copyWith(
+                      fontSize: widget.size * HopMotion.sleepZSize,
+                      color: t.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
             if (silhouette)
               Text(
                 '?',

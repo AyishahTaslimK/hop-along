@@ -56,6 +56,14 @@ abstract final class HopMotion {
   static const Duration stickerPop = Duration(milliseconds: 450);
   static const Duration reducedFade = Duration(milliseconds: 200);
   static const Duration animalFrame = Duration(milliseconds: 450);
+
+  /// The sleeping "z" climbs one step per beat, then starts over.
+  static const Duration sleepZStep = Duration(milliseconds: 500);
+  static const int sleepZSteps = 4;
+
+  /// Climb per step and "z" size, as fractions of the animal disc.
+  static const double sleepZRise = 0.06;
+  static const double sleepZSize = 0.22;
   static const Duration gateHold = Duration(seconds: 3);
   static const Duration gateDrain = Duration(milliseconds: 250);
   static const Duration gateShake = Duration(milliseconds: 300);

@@ -57,4 +57,34 @@ void main() {
     );
     expect(find.text('?'), findsOneWidget);
   });
+  testWidgets('sleep mode shows a z in textSecondary that drifts up', (
+    tester,
+  ) async {
+    final ticker = await pumpHopWidget(
+      tester,
+      const AnimalView(animalId: 'frog', size: 200, mode: AnimalMode.sleep),
+    );
+    final z = find.text('z');
+    expect(z, findsOneWidget);
+    expect(tester.widget<Text>(z).style!.color, HopTokens.light.textSecondary);
+    final y0 = tester.getTopLeft(z).dy;
+    ticker.fire();
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(z).dy, lessThan(y0));
+  });
+
+  testWidgets('the z stays still under reduce motion', (tester) async {
+    final ticker = await pumpHopWidget(
+      tester,
+      const AnimalView(animalId: 'frog', size: 200, mode: AnimalMode.sleep),
+      disableAnimations: true,
+    );
+    final z = find.text('z');
+    expect(z, findsOneWidget);
+    expect(ticker.active, 0);
+    final y0 = tester.getTopLeft(z).dy;
+    ticker.fire();
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(z).dy, y0);
+  });
 }
