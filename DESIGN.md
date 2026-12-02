@@ -63,7 +63,7 @@ buttons, which drops to 0 when pressed (the button sinks).
 
 Bouncy, never frantic. Presses scale to 0.94 in 90 ms and spring back
 (easeOutBack, 250 ms). Screens push with platform transitions. Sticker pop:
-scale 0 → 1.15 → 1 over 450 ms with a half turn. Animal loops: 2–3 frames
+scale 0 → 1.15 → 1 over 450 ms with a half turn. Animal loops: 2 frames
 at 4 frames per second, a gentle bob. Countdown ring moves smoothly
 (not ticking). Reduce Motion: animals hold frame 1, pops become 200 ms
 fades, the ring still empties.
@@ -76,7 +76,7 @@ fades, the ring still empties.
 | ChildButton | pill, min height 72, accent fill + lip; secondary variant is surface fill with accentEdge border (Skip) |
 | CountdownRing | 72% of screen width, 20 pt stroke, ringFill over ringTrack; centre holds Start (96 pt circle) or the seconds in display |
 | ProgressDots | 5 dots 16 pt; done = success fill + tick, skipped = hollow + dash, current = 24 pt accent ring |
-| AnimalView | vector animal on a surfaceSunk circle, 2–3 frame loop, sleeping variant (eyes closed, "z") |
+| AnimalView | full-body animal SVG on a surfaceSunk circle; frames _1 and _2 swap every 450 ms acting out the move (hop, one-leg wobble, trunk swing, ...); _sleep for resting (eyes closed, "z"); silhouette = the same art tinted silhouette (ColorFilter srcIn) with a "?" |
 | StickerCell | surface card r24, 100 pt+, animal in colour + caption name; unearned = silhouette + "?" |
 | SoundBanner | surface, r12, speaker icon, body text, top of move-card |
 | GrownUpsButton | text button, accentText, 44 pt target, top-right |
