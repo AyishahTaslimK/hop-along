@@ -8,6 +8,7 @@ class MemoryStore implements DocStore {
   bool failWrites = false;
   int writes = 0;
   String? corruptText;
+  final List<String> corruptTags = [];
 
   @override
   Future<String?> read() async => text;
@@ -20,7 +21,8 @@ class MemoryStore implements DocStore {
   }
 
   @override
-  Future<void> keepCorrupt() async {
+  Future<void> keepCorrupt(String tag) async {
+    corruptTags.add(tag);
     corruptText = text;
     text = null;
   }

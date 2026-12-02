@@ -132,9 +132,12 @@ lost if killed"). Design:
    cheer, so a kill during the cheer keeps the move as done.
 3. `ProgressRepository` serialises writes through one queue; each save
    writes `hop_along.json.tmp`, flushes, then renames over
-   `hop_along.json` (atomic on Android and iOS). A corrupt file on load is
-   renamed `hop_along.corrupt.json` and an empty doc is used, so the app
-   still opens.
+   `hop_along.json` (atomic on Android and iOS). Only a decode error on
+   load (invalid text or JSON, wrong shape) renames the file to
+   `hop_along.corrupt.<timestamp>.json` and opens an empty doc. A read
+   error (I/O, busy) is retried 3 times; if it still fails, or the rename
+   fails, the repository opens read-only: the doc is empty and held in
+   memory, saves are skipped, and the file on disk is never overwritten.
 4. `finishSession` decides the sticker with `StickerRule.pick(done moves,
    owned, Random)` and writes `finishedAt` and the sticker in the same
    save, so there is never a finished session without its sticker or a
@@ -147,7 +150,7 @@ Tests that pin it (written first, in S-004, S-006, S-007):
   remaining time", "a 3 s gap between ticks still ends at 20 s, not 23 s".
 - progress_repository_test: "result is saved before the cheer",
   "reload after close keeps stickers", "finishing twice gives one sticker",
-  "corrupt file opens as empty and is kept aside".
+  "corrupt file opens as empty and is kept aside", "R18: a read that keeps failing opens read-only".
 - sticker_rule_test: "3 done gives exactly one unowned sticker", "2 done
   gives none", "prefers an animal done in the session", "all 30 owned
   gives none".

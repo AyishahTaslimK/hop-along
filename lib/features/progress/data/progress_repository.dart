@@ -46,6 +46,8 @@ class ProgressRepository {
   final _changes = StreamController<ProgressDoc>.broadcast();
   ProgressDoc _doc = const ProgressDoc();
   bool _loaded = false;
+  bool _readOnly = false;
+  static const _readAttempts = 3;
   Future<void> _queue = Future.value();
   final Map<String, FinishOutcome> _outcomes = {};
 
@@ -59,26 +61,54 @@ class ProgressRepository {
     return _doc;
   }
 
+  /// True when the file could not be read or moved aside. The doc is then
+  /// empty and held in memory only: nothing is written, so the file on disk
+  /// is never overwritten.
+  bool get readOnly => _readOnly;
+
   Future<ProgressDoc> _readDoc() async {
+    String? text;
+    for (var attempt = 0; attempt < _readAttempts; attempt++) {
+      try {
+        text = await _store.read();
+        break;
+      } on StorageException catch (e) {
+        // A read error (I/O, busy) says nothing about the file: retry.
+        debugPrint('reading the progress file failed: $e');
+        if (attempt == _readAttempts - 1) {
+          _readOnly = true;
+          return const ProgressDoc();
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      } on Object {
+        // Bytes that are not valid text: a decode error.
+        return _moveAside();
+      }
+    }
+    if (text == null) return const ProgressDoc();
     try {
-      final text = await _store.read();
-      if (text == null) return const ProgressDoc();
       return ProgressDoc.fromJson(jsonDecode(text) as Map<String, dynamic>);
     } on Object {
-      // Unreadable file: keep it aside and start with an empty book. If it
-      // cannot be moved aside, still open with an empty book.
-      try {
-        await _store.keepCorrupt();
-      } on Object catch (e) {
-        debugPrint('keeping the corrupt file failed: $e');
-      }
-      return const ProgressDoc();
+      return _moveAside();
     }
+  }
+
+  /// Keeps an undecodable file under a unique name and opens an empty book.
+  /// If it cannot be moved, open read-only rather than overwrite it.
+  Future<ProgressDoc> _moveAside() async {
+    try {
+      await _store.keepCorrupt('${_clock.now().microsecondsSinceEpoch}');
+    } on Object catch (e) {
+      debugPrint('keeping the corrupt file failed: $e');
+      _readOnly = true;
+    }
+    return const ProgressDoc();
   }
 
   Future<void> _apply(ProgressDoc next) {
     _doc = next;
     _changes.add(next);
+    if (_readOnly) return Future.value();
     final text = jsonEncode(next.toJson());
     final write = _queue.then((_) => _store.write(text));
     _queue = write.catchError((Object _) {});

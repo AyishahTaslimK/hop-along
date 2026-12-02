@@ -5,7 +5,7 @@ abstract class DocStore {
 
   /// Moves an unreadable document aside (kept for a person to look at) so
   /// the next [read] returns null.
-  Future<void> keepCorrupt();
+  Future<void> keepCorrupt(String tag);
 }
 
 class StorageException implements Exception {

@@ -128,36 +128,75 @@ void main() {
     },
   );
 
-  test('R13: a store that cannot be read or moved aside opens empty', () async {
-    for (final bad in [
-      _BadStore(readThrows: true),
-      _BadStore(text: '{not json', keepThrows: true),
-    ]) {
-      final doc = await ProgressRepository(bad, clock).load();
-      expect(doc.sessions, isEmpty);
-      expect(doc.stickers, isEmpty);
-    }
+  test('R13: an undecodable store that cannot be moved aside is not '
+      'overwritten', () async {
+    final bad = _BadStore(text: '{not json', keepThrows: true);
+    final repo = ProgressRepository(bad, clock);
+    final doc = await repo.load();
+    expect(doc.stickers, isEmpty);
+    expect(repo.readOnly, isTrue);
+    await repo.startSession(['frog']);
+    expect(bad.writes, 0);
+  });
+
+  test(
+    'R18: invalid UTF-8 (FormatException) is moved aside as corrupt',
+    () async {
+      final bad = _BadStore(formatThrows: true);
+      final repo = ProgressRepository(bad, clock);
+      await repo.load();
+      expect(bad.kept, [clock.now().microsecondsSinceEpoch.toString()]);
+      expect(repo.readOnly, isFalse);
+    },
+  );
+
+  test('R18: a read that keeps failing opens read-only, never writes, '
+      'never moves the file', () async {
+    final bad = _BadStore(readThrows: true);
+    final repo = ProgressRepository(bad, clock);
+    final doc = await repo.load();
+    expect(bad.reads, 3);
+    expect(doc.stickers, isEmpty);
+    expect(repo.readOnly, isTrue);
+    await repo.startSession(['frog']);
+    expect(repo.doc.sessions, hasLength(1));
+    expect(bad.writes, 0);
+    expect(bad.kept, isEmpty);
   });
 }
 
 class _BadStore implements DocStore {
-  _BadStore({this.text, this.readThrows = false, this.keepThrows = false});
+  _BadStore({
+    this.text,
+    this.readThrows = false,
+    this.formatThrows = false,
+    this.keepThrows = false,
+  });
 
   final String? text;
   final bool readThrows;
+  final bool formatThrows;
   final bool keepThrows;
+  int reads = 0;
+  int writes = 0;
+  final List<String> kept = [];
 
   @override
   Future<String?> read() async {
-    if (readThrows) throw const FormatException('bad utf8');
+    reads++;
+    if (readThrows) throw StorageException('I/O error');
+    if (formatThrows) throw const FormatException('bad utf8');
     return text;
   }
 
   @override
-  Future<void> write(String text) async {}
+  Future<void> write(String text) async {
+    writes++;
+  }
 
   @override
-  Future<void> keepCorrupt() async {
+  Future<void> keepCorrupt(String tag) async {
     if (keepThrows) throw StorageException('rename failed');
+    kept.add(tag);
   }
 }

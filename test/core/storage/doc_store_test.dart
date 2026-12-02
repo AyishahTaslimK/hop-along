@@ -51,16 +51,19 @@ void main() {
     expect(File(path).readAsStringSync(), '{"a":1}');
   });
 
-  test("file store keeps a corrupt file as hop_along.corrupt.json", () async {
-    final path = "${dir.path}/hop_along.json";
-    File(path).writeAsStringSync("garbage");
-    final store = JsonFileStore(File(path));
-    await store.keepCorrupt();
-    expect(File(path).existsSync(), isFalse);
-    expect(
-      File("${dir.path}/hop_along.corrupt.json").readAsStringSync(),
-      "garbage",
-    );
-    expect(await store.read(), isNull);
-  });
+  test(
+    "file store keeps a corrupt file as hop_along.corrupt.123.json",
+    () async {
+      final path = "${dir.path}/hop_along.json";
+      File(path).writeAsStringSync("garbage");
+      final store = JsonFileStore(File(path));
+      await store.keepCorrupt("123");
+      expect(File(path).existsSync(), isFalse);
+      expect(
+        File("${dir.path}/hop_along.corrupt.123.json").readAsStringSync(),
+        "garbage",
+      );
+      expect(await store.read(), isNull);
+    },
+  );
 }
