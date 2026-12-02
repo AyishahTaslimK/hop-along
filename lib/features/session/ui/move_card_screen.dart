@@ -14,7 +14,7 @@ import '../../../core/widgets/start_button.dart';
 import '../../moves/domain/moves.dart';
 import '../../progress/domain/progress_doc.dart';
 import '../domain/move_timer.dart';
-import 'session_controller.dart';
+import '../session_controller.dart';
 
 class MoveCardScreen extends ConsumerStatefulWidget {
   const MoveCardScreen({super.key});

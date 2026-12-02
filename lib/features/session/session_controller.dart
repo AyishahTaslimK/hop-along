@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/clock/ticker.dart';
-import '../../../core/providers.dart';
-import '../../../core/storage/doc_store.dart';
-import '../../moves/domain/moves.dart';
-import '../../progress/data/progress_repository.dart';
-import '../../progress/data/progress_providers.dart';
-import '../../progress/domain/progress_doc.dart';
-import '../domain/move_timer.dart';
+import '../../core/clock/ticker.dart';
+import '../../core/providers.dart';
+import '../../core/storage/doc_store.dart';
+import '../moves/domain/moves.dart';
+import '../progress/data/progress_repository.dart';
+import '../progress/data/progress_providers.dart';
+import '../progress/domain/progress_doc.dart';
+import 'domain/move_timer.dart';
 
 class SessionState {
   const SessionState({

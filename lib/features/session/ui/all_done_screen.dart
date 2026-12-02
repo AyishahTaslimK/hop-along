@@ -12,7 +12,7 @@ import '../../../core/widgets/child_button.dart';
 import '../../../core/widgets/sun_rays.dart';
 import '../../moves/domain/moves.dart';
 import '../../progress/data/progress_repository.dart';
-import 'session_controller.dart';
+import '../session_controller.dart';
 
 const _tooFew = 'Good try. Try again later for a sticker.';
 const _bookComplete = 'Sticker book complete. You have all 30 animals.';

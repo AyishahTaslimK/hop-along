@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hop_along/core/widgets/animal_view.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
+import 'package:hop_along/features/session/ui/move_card_screen.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -25,5 +26,25 @@ void main() {
     );
     expect(find.bySemanticsLabel("Go, start today's moves"), findsOneWidget);
     handle.dispose();
+  });
+
+  testWidgets('R3: a second tap on Go while starting does nothing', (
+    tester,
+  ) async {
+    final fakes = await pumpHopApp(tester);
+    final go = find.text('Go');
+    await tester.tap(go);
+    await tester.tap(go, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(fakes.speech.spoken, hasLength(1));
+    expect(RegExp('"finishedAt"').allMatches(fakes.store.text!), hasLength(1));
+    expect(find.byType(MoveCardScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(MoveCardScreen), findsNothing);
   });
 }

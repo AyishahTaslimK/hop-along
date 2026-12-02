@@ -8,7 +8,7 @@ import '../../features/progress/data/progress_providers.dart';
 import '../../features/progress/data/progress_repository.dart';
 import '../../features/progress/domain/progress_doc.dart';
 import '../../features/session/ui/all_done_screen.dart';
-import '../../features/session/ui/session_controller.dart';
+import '../../features/session/session_controller.dart';
 import '../../features/stickers/ui/stickers_screen.dart';
 
 /// Pins a session state so a screen can be shown without playing a session.

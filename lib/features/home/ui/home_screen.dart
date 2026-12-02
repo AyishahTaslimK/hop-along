@@ -12,7 +12,7 @@ import '../../../core/widgets/go_button.dart';
 import '../../moves/domain/moves.dart';
 import '../../moves/domain/session_planner.dart';
 import '../../progress/data/progress_providers.dart';
-import '../../session/ui/session_controller.dart';
+import '../../session/session_controller.dart';
 
 /// Today's five moves, planned from the settings and the last session.
 /// Null until the progress doc has loaded.
@@ -25,13 +25,32 @@ final todaysPlanProvider = Provider<List<String>?>((ref) {
   return SessionPlanner.plan(doc.settings, last, ref.read(randomProvider));
 });
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const _largeText = 1.5;
 
+  /// True from the Go tap until the move card is pushed: ignores a second tap.
+  bool _starting = false;
+
+  Future<void> _go(List<String> plan) async {
+    if (_starting) return;
+    _starting = true;
+    try {
+      await ref.read(sessionControllerProvider.notifier).start(plan);
+      if (mounted) await context.push('/move');
+    } finally {
+      _starting = false;
+    }
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final plan = ref.watch(todaysPlanProvider);
     final doc = ref.watch(progressDocProvider).value;
     final big = MediaQuery.textScalerOf(context).scale(1) >= _largeText;
@@ -98,14 +117,7 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     GoButton(
                       semanticLabel: "Go, start today's moves",
-                      onPressed: plan == null
-                          ? null
-                          : () async {
-                              await ref
-                                  .read(sessionControllerProvider.notifier)
-                                  .start(plan);
-                              if (context.mounted) context.push('/move');
-                            },
+                      onPressed: plan == null ? null : () => _go(plan),
                     ),
                     const SizedBox(height: HopSpace.xl),
                     ChildButton(

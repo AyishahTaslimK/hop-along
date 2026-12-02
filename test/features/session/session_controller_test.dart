@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hop_along/features/progress/data/progress_providers.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
 import 'package:hop_along/features/session/domain/move_timer.dart';
-import 'package:hop_along/features/session/ui/session_controller.dart';
+import 'package:hop_along/features/session/session_controller.dart';
 
-import '../../../helpers/fakes.dart';
-import '../../../helpers/pump_app.dart';
+import '../../helpers/fakes.dart';
+import '../../helpers/pump_app.dart';
 
 /// Records what the store held when the cheer played.
 class RecordingSound extends FakeSoundPlayer {

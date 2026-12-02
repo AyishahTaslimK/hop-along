@@ -33,7 +33,8 @@ lib/
     progress/   domain: ProgressDoc (settings, sessions, stickers), StickerRule, DailyLimit (pure)
                 data:   ProgressRepository (load/save ProgressDoc through the store, one writer queue)
     session/    domain: MoveTimer (pure state machine)
-                ui:     SessionController (Notifier), move_card_screen, stop alert, all_done_screen
+                SessionController (Notifier; app-facing, outside ui so home can start a session)
+                ui:     move_card_screen, stop alert, all_done_screen
     home/       ui: home_screen, HomeController (resting or ready, parade)
     stickers/   ui: stickers_screen
     safety/     ui: safety_note_sheet
