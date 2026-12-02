@@ -62,7 +62,7 @@ Tests:
 Notes: flutter create --org com.sixthhat --project-name hop_along --platforms android,ios; applicationId and bundle id com.sixthhat.hopalong; minSdk 29, iOS 17; portrait only; packages per docs/ARCHITECTURE.md; date_logic path dependency; test helper fakes from ARCHITECTURE "Test helper"; analysis_options with flutter_lints. Release manifest has no INTERNET permission.
 Risky: no
 Verify: sim
-Status: todo
+Status: done
 
 ### S-002 Developer sees the design tokens and every animal
 As the builder, I open a debug-only Design gallery and see every colour

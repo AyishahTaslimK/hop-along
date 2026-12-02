@@ -1,0 +1,65 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hop_along/app.dart';
+import 'package:hop_along/core/providers.dart';
+import 'package:hop_along/core/storage/memory_store.dart';
+import 'package:hop_along/features/progress/domain/progress_doc.dart';
+
+import 'fakes.dart';
+
+/// Everything a test may want to look at after pumping the app.
+class Fakes {
+  Fakes({ProgressDoc? doc})
+    : store = MemoryStore(doc == null ? null : jsonEncode(doc.toJson()));
+
+  final clock = FakeClock(DateTime(2026, 12, 2, 9));
+  final ticker = FakeTicker();
+  final speech = FakeSpeech();
+  final sound = FakeSoundPlayer();
+  final wakeLock = FakeWakeLock();
+  final volume = FakeVolumeProbe();
+  final MemoryStore store;
+}
+
+/// Pumps the whole app with fakes, a seeded Random(1), a portrait 390x844
+/// phone and the router at [path].
+Future<Fakes> pumpHopApp(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+  ProgressDoc? doc,
+  String path = '/',
+  Brightness brightness = Brightness.light,
+}) async {
+  final fakes = Fakes(doc: doc);
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.platformBrightnessTestValue = brightness;
+  addTearDown(() {
+    tester.view.reset();
+    tester.platformDispatcher.clearPlatformBrightnessTestValue();
+  });
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        clockProvider.overrideWithValue(fakes.clock),
+        tickerProvider.overrideWithValue(fakes.ticker),
+        randomProvider.overrideWithValue(Random(1)),
+        docStoreProvider.overrideWithValue(fakes.store),
+        speechProvider.overrideWithValue(fakes.speech),
+        soundPlayerProvider.overrideWithValue(fakes.sound),
+        wakeLockProvider.overrideWithValue(fakes.wakeLock),
+        volumeProbeProvider.overrideWithValue(fakes.volume),
+        ...overrides,
+      ],
+      child: HopApp(initialLocation: path),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return fakes;
+}

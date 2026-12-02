@@ -1,11 +1,11 @@
 # State
 
-Next: prd-build M0 (Sonnet builder subagent, auto mode)
+Next: prd-build M0, story S-002 (S-001 done)
 
 Mode: auto
 Phase: build
 Milestone: M0
-Base: 2ed37da
+Base: d02e772
 Loop: none
 Deferred: device 0, store 0, manual 1, stuck 0
 Read first: docs/ARCHITECTURE.md, docs/STORIES.md M0
