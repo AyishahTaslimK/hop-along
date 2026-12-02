@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -35,7 +37,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const _largeText = 1.5;
 
-  /// True from the Go tap until the move card is pushed: ignores a second tap.
+  /// True from the Go tap until the move card is gone again (Stop, back, or
+  /// the session ends): ignores a second tap, also during the push.
   bool _starting = false;
 
   Future<void> _go(List<String> plan) async {
@@ -43,14 +46,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _starting = true;
     try {
       await ref.read(sessionControllerProvider.notifier).start(plan);
-      if (mounted) await context.push('/move');
-    } finally {
+      // Not awaited: the push future never completes when Stop leaves with
+      // context.go('/'), which would keep Go dead (R19). The guard clears
+      // when the session state goes null (see build) or the push returns.
+      if (mounted) {
+        unawaited(context.push<void>('/move').then((_) => _starting = false));
+      } else {
+        _starting = false;
+      }
+    } on Object {
       _starting = false;
+      rethrow;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(sessionControllerProvider, (_, next) {
+      if (next == null) _starting = false;
+    });
     final plan = ref.watch(todaysPlanProvider);
     final doc = ref.watch(progressDocProvider).value;
     final big = MediaQuery.textScalerOf(context).scale(1) >= _largeText;
