@@ -31,6 +31,10 @@ final todaysPlanProvider = Provider<List<String>?>((ref) {
 });
 
 const _restingLine = 'The animals are resting. Come back tomorrow.';
+const _doneLine = "You did all of today's moves.";
+
+String _restingLabel(bool many) =>
+    many ? '$_restingLine $_doneLine' : _restingLine;
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -170,6 +174,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
     final doc = ref.watch(progressDocProvider).value;
     final ready = doc?.settings.safetyNoteSeen ?? false;
     final resting = ref.watch(restingProvider);
+    final many = (doc?.settings.sessionsPerDay ?? 1) > 1;
     final big = MediaQuery.textScalerOf(context).scale(1) >= _largeText;
     final shown = plan == null ? const <String>[] : plan.take(big ? 3 : 5);
     final names = [
@@ -226,7 +231,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
                       child: Center(
                         child: Semantics(
                           label: resting
-                              ? _restingLine
+                              ? _restingLabel(many)
                               : "Today's animals: ${names.join(', ')}",
                           excludeSemantics: true,
                           child: _Parade(
@@ -309,7 +314,7 @@ class _RestingMessage extends ConsumerWidget {
         if (many) ...[
           const SizedBox(height: HopSpace.s),
           Text(
-            "You did all of today's moves.",
+            _doneLine,
             style: context.type.body.copyWith(
               color: context.tokens.textSecondary,
             ),

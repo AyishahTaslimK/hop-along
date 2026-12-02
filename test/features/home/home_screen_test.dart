@@ -152,7 +152,32 @@ void main() {
         doc: ProgressDoc(sessions: [done('a'), done('b')]),
       );
       expect(
-        find.bySemanticsLabel('The animals are resting. Come back tomorrow.'),
+        find.bySemanticsLabel(
+          RegExp('^The animals are resting. Come back tomorrow.'),
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('R8: with 2 sessions per day both lines are read once', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpHopApp(
+        tester,
+        doc: ProgressDoc(
+          settings: const Settings(sessionsPerDay: 2),
+          sessions: [done('a'), done('b')],
+        ),
+      );
+      expect(find.text("You did all of today's moves."), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp("You did all of today's moves")),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('The animals are resting')),
         findsOneWidget,
       );
       handle.dispose();

@@ -140,6 +140,7 @@ class ProgressRepository {
     bool strict = false,
   }) {
     return _afterDelete(() async {
+      if (strict) await _tryLeaveReadOnly();
       final before = _doc.settings;
       if (strict && _readOnly) {
         debugPrint('settings change refused: the progress file is read-only');

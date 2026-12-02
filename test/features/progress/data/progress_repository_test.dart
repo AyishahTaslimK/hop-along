@@ -384,6 +384,24 @@ void r23Tests() {
     );
   });
 
+  test('R9: a strict settings save first tries to leave read-only', () async {
+    final store = _FlakyStore(3)
+      ..text = jsonEncode(
+        const ProgressDoc(stickers: [Sticker('frog', '2026-12-01')]).toJson(),
+      );
+    final repo = ProgressRepository(store, clock);
+    await repo.load();
+    expect(repo.readOnly, isTrue);
+    await repo.updateSettings(
+      (s) => s.copyWith(space: Space.small),
+      strict: true,
+    );
+    expect(repo.readOnly, isFalse);
+    expect(repo.doc.settings.space, Space.small);
+    expect(repo.doc.stickers, hasLength(1));
+    expect(store.text, contains('frog'));
+  });
+
   test(
     'R23: still failing at startSession stays read-only, no write',
     () async {
