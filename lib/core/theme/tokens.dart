@@ -35,7 +35,7 @@ abstract final class HopSize {
   static const double dotCurrent = 24;
   static const double holdButton = 88;
   static const double numberKey = 64;
-  static const double grownUpsTarget = 44;
+  static const double grownUpsTarget = 48;
   static const double stopButton = 48;
   static const double stickerCellMin = 100;
   static const double safetyOkHeight = 56;

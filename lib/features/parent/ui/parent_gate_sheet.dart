@@ -43,6 +43,9 @@ class _ParentGateSheetState extends ConsumerState<ParentGateSheet>
   late final AnimationController _hold = AnimationController(
     vsync: this,
     duration: HopMotion.gateHold,
+    // The 3 s hold is the gate itself, not decoration: Reduce Motion must not
+    // shorten it.
+    animationBehavior: AnimationBehavior.preserve,
   )..addStatusListener(_holdStatus);
   late final AnimationController _shaker = AnimationController(
     vsync: this,
@@ -109,7 +112,7 @@ class _ParentGateSheetState extends ConsumerState<ParentGateSheet>
       Navigator.of(context).pop(true);
       return;
     }
-    _shaker.forward(from: 0);
+    if (!MediaQuery.disableAnimationsOf(context)) _shaker.forward(from: 0);
     setState(() {
       _sum = GateSum.next(ref.read(randomProvider), not: sum);
       _entry = '';

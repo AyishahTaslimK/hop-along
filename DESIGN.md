@@ -85,7 +85,7 @@ fades, the ring still empties.
 | AnimalView | full-body animal SVG on a surfaceSunk circle; frames _1 and _2 swap every 450 ms acting out the move (hop, one-leg wobble, trunk swing, ...); _sleep for resting (eyes closed, "z"); silhouette = the same art tinted silhouette (ColorFilter srcIn) with a "?" |
 | StickerCell | surface card r24, 100 pt+, animal in colour + caption name; unearned = silhouette + "?" |
 | SoundBanner | surface, r12, speaker icon, body text, top of move-card |
-| GrownUpsButton | text button, accentText, 44 pt target, top-right |
+| GrownUpsButton | text button, accentText, 48 dp target, top-right |
 | HoldButton | 88 pt circle with ring that fills over 3 s |
 | NumberPad | 3×4 keys 64 pt, surfaceSunk, r12 |
 | SettingsGroup | grouped rows on surface, r12; segmented choice, Switch.adaptive, destructive row |

@@ -194,21 +194,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        if (kDebugMode)
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton(
-                                onPressed: () => context.push('/gallery'),
-                                child: Text(
-                                  'Design gallery',
-                                  style: context.type.callout.copyWith(
-                                    color: context.tokens.accentText,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
                         TextButton(
                           style: TextButton.styleFrom(
                             minimumSize: const Size(
@@ -226,6 +211,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
                         ),
                       ],
                     ),
+                    if (kDebugMode)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: () => context.push('/gallery'),
+                          child: Text(
+                            'Design gallery',
+                            style: context.type.callout.copyWith(
+                              color: context.tokens.accentText,
+                            ),
+                          ),
+                        ),
+                      ),
                     Text('Hop Along', style: context.type.largeTitle),
                     Expanded(
                       child: Center(

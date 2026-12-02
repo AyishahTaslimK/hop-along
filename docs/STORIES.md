@@ -469,7 +469,7 @@ Tests:
 - docs/deferred/DEVICE.md rows: cold start timing, TalkBack walk-through
 Risky: no
 Verify: sim + device
-Status: todo
+Status: done (widget tests; screenshots, cold start and TalkBack in DEV-14 to DEV-16)
 
 ### S-017 Store reviewers see a kids app that collects nothing
 Screen: store listing

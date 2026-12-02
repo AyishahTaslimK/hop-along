@@ -24,6 +24,7 @@ class StickersScreen extends ConsumerWidget {
     final doc = ref.watch(progressDocProvider).value;
     final owned = {for (final s in doc?.stickers ?? const []) s.animalId};
     final big = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    final count = '${owned.length} of ${kMoves.length}';
     final columns = big ? 2 : 3;
     final width = MediaQuery.sizeOf(context).width - HopSpace.screenMargin * 2;
     final cell = (width - HopSpace.m * (columns - 1)) / columns;
@@ -47,12 +48,15 @@ class StickersScreen extends ConsumerWidget {
                     icon: Icon(Icons.adaptive.arrow_back),
                   ),
                   Expanded(
-                    child: Text('Sticker book', style: context.type.title),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Sticker book', style: context.type.title),
+                        if (big) Text(count, style: context.type.headline),
+                      ],
+                    ),
                   ),
-                  Text(
-                    '${owned.length} of ${kMoves.length}',
-                    style: context.type.headline,
-                  ),
+                  if (!big) Text(count, style: context.type.headline),
                   const SizedBox(width: HopSpace.m),
                 ],
               ),
