@@ -5,6 +5,7 @@ import '../../features/home/ui/home_screen.dart';
 import '../../features/session/ui/all_done_screen.dart';
 import '../../features/session/ui/move_card_screen.dart';
 import '../../features/stickers/ui/stickers_screen.dart';
+import 'debug_routes.dart';
 import '../widgets/design_gallery_screen.dart';
 
 GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
@@ -18,6 +19,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
       builder: (context, state) => const StickersScreen(),
     ),
     // Debug builds only: the gallery is not reachable in release.
+    if (kDebugMode) ...debugRoutes(),
     if (kDebugMode)
       GoRoute(
         path: '/gallery',

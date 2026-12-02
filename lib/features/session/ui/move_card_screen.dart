@@ -211,19 +211,25 @@ class _RingCentre extends StatelessWidget {
     return switch (session.phase) {
       MovePhase.ready => StartButton(onPressed: onStart),
       MovePhase.moving => _digits(context, seconds),
-      MovePhase.finished => FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text('Well done', style: context.type.title),
+      MovePhase.finished => Padding(
+        padding: const EdgeInsets.all(HopSpace.xl),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Well done', style: context.type.title),
+        ),
       ),
-      MovePhase.paused => FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Paused', style: context.type.headline),
-            Text(seconds, style: context.type.title),
-            StartButton(onPressed: onStart),
-          ],
+      MovePhase.paused => Padding(
+        padding: const EdgeInsets.all(HopSpace.xxl),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Paused', style: context.type.headline),
+              Text(seconds, style: context.type.title),
+              StartButton(onPressed: onStart),
+            ],
+          ),
         ),
       ),
     };
