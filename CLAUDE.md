@@ -29,6 +29,8 @@ docs/deferred/.
 - Never push.
 
 ## Project rules
+- Read docs/ARCHITECTURE.md before adding a module or a dependency. A
+  change to its rules needs a new ADR.
 - No raw colors, font sizes, or spacing numbers outside `lib/core/theme/`.
   Animal art may use its own fixed palette inside its art folder.
 - Words on screen come from `docs/UX.md` exactly; terms from
