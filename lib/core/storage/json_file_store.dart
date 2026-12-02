@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -17,7 +18,12 @@ class JsonFileStore implements DocStore {
   Future<String?> read() async {
     try {
       if (!await file.exists()) return null;
-      return await file.readAsString();
+      final bytes = await file.readAsBytes();
+      try {
+        return utf8.decode(bytes);
+      } on FormatException catch (e) {
+        throw CorruptDocException(e.message);
+      }
     } on FileSystemException catch (e) {
       throw StorageException(e.message);
     }

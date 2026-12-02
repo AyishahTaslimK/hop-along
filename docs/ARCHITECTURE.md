@@ -133,7 +133,8 @@ lost if killed"). Design:
 3. `ProgressRepository` serialises writes through one queue; each save
    writes `hop_along.json.tmp`, flushes, then renames over
    `hop_along.json` (atomic on Android and iOS). Only a decode error on
-   load (invalid text or JSON, wrong shape) renames the file to
+   load (the store reads bytes and throws `CorruptDocException` for invalid
+   UTF-8; bad JSON or wrong shape) renames the file to
    `hop_along.corrupt.<timestamp>.json` and opens an empty doc. A read
    error (I/O, busy) is retried 3 times; if it still fails, or the rename
    fails, the repository opens read-only: the doc is empty and held in

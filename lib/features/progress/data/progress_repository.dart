@@ -80,7 +80,7 @@ class ProgressRepository {
           return const ProgressDoc();
         }
         await Future<void>.delayed(const Duration(milliseconds: 50));
-      } on Object {
+      } on CorruptDocException {
         // Bytes that are not valid text: a decode error.
         return _moveAside();
       }

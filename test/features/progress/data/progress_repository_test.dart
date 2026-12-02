@@ -140,7 +140,7 @@ void main() {
   });
 
   test(
-    'R18: invalid UTF-8 (FormatException) is moved aside as corrupt',
+    'R18: a decode failure (CorruptDocException) is moved aside as corrupt',
     () async {
       final bad = _BadStore(formatThrows: true);
       final repo = ProgressRepository(bad, clock);
@@ -185,7 +185,7 @@ class _BadStore implements DocStore {
   Future<String?> read() async {
     reads++;
     if (readThrows) throw StorageException('I/O error');
-    if (formatThrows) throw const FormatException('bad utf8');
+    if (formatThrows) throw CorruptDocException('bad utf8');
     return text;
   }
 

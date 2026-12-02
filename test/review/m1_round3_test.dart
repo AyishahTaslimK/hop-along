@@ -1,5 +1,4 @@
-// Review M1 round 3 (R22). Skipped so the suite stays green; the fix
-// removes the skip.
+// Review M1 round 3 (R22).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +34,5 @@ void main() {
           .where((f) => f.path.contains('.corrupt.'));
       expect(kept, hasLength(1));
     },
-    skip: 'R22 open: invalid UTF-8 is read as an I/O error',
   );
 }

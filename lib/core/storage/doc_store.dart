@@ -15,3 +15,14 @@ class StorageException implements Exception {
   @override
   String toString() => 'StorageException: $message';
 }
+
+/// The document exists but its bytes are not valid text. Unlike
+/// [StorageException] (an I/O error that says nothing about the file), this
+/// means the file itself is damaged and should be kept aside.
+class CorruptDocException implements Exception {
+  CorruptDocException(this.message);
+  final String message;
+
+  @override
+  String toString() => 'CorruptDocException: $message';
+}
