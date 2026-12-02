@@ -8,21 +8,29 @@ import '../theme/tokens.dart';
 /// Ring that empties as [remaining] (1.0 full to 0.0 empty) falls. The
 /// [child] sits in the centre (Start button or the seconds).
 class CountdownRing extends StatelessWidget {
-  const CountdownRing({super.key, required this.remaining, this.child});
+  const CountdownRing({
+    super.key,
+    required this.remaining,
+    this.child,
+    this.widthFactor = HopSize.ringWidthFactor,
+    this.fillColor,
+  });
 
   final double remaining;
   final Widget? child;
+  final double widthFactor;
+  final Color? fillColor;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final side = MediaQuery.sizeOf(context).width * HopSize.ringWidthFactor;
+    final side = MediaQuery.sizeOf(context).width * widthFactor;
     return SizedBox.square(
       dimension: side,
       child: CustomPaint(
         painter: _RingPainter(
           remaining: remaining.clamp(0.0, 1.0),
-          fill: t.ringFill,
+          fill: fillColor ?? t.ringFill,
           track: t.ringTrack,
         ),
         child: Center(child: child),

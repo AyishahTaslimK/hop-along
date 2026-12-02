@@ -64,4 +64,27 @@ class ProgressRepository {
     );
     return session;
   }
+
+  /// Saves one move result. Saved before the cheer plays.
+  Future<void> recordResult(String sessionId, int index, MoveResult result) {
+    return _apply(
+      _withSession(sessionId, (s) {
+        final moves = [...s.moves];
+        moves[index] = SessionMove(moves[index].moveId, result);
+        return Session(
+          id: s.id,
+          localDate: s.localDate,
+          moves: moves,
+          finishedAt: s.finishedAt,
+        );
+      }),
+    );
+  }
+
+  ProgressDoc _withSession(String id, Session Function(Session) change) =>
+      ProgressDoc(
+        settings: _doc.settings,
+        sessions: [for (final s in _doc.sessions) s.id == id ? change(s) : s],
+        stickers: _doc.stickers,
+      );
 }

@@ -15,17 +15,30 @@ import 'fakes.dart';
 
 /// Everything a test may want to look at after pumping the app.
 class Fakes {
-  Fakes({ProgressDoc? doc})
-    : store = MemoryStore(doc == null ? null : jsonEncode(doc.toJson()));
+  Fakes({ProgressDoc? doc, FakeSoundPlayer? sound})
+    : sound = sound ?? FakeSoundPlayer(),
+      store = MemoryStore(doc == null ? null : jsonEncode(doc.toJson()));
 
   final clock = FakeClock(DateTime(2026, 12, 2, 9));
   final ticker = FakeTicker();
   final speech = FakeSpeech();
-  final sound = FakeSoundPlayer();
+  final FakeSoundPlayer sound;
   final wakeLock = FakeWakeLock();
   final volume = FakeVolumeProbe();
   final MemoryStore store;
 }
+
+/// Provider overrides that swap every real service for a fake.
+List<Override> fakeOverrides(Fakes fakes) => [
+  clockProvider.overrideWithValue(fakes.clock),
+  tickerProvider.overrideWithValue(fakes.ticker),
+  randomProvider.overrideWithValue(Random(1)),
+  docStoreProvider.overrideWithValue(fakes.store),
+  speechProvider.overrideWithValue(fakes.speech),
+  soundPlayerProvider.overrideWithValue(fakes.sound),
+  wakeLockProvider.overrideWithValue(fakes.wakeLock),
+  volumeProbeProvider.overrideWithValue(fakes.volume),
+];
 
 /// Pumps the whole app with fakes, a seeded Random(1), a portrait 390x844
 /// phone and the router at [path].
@@ -33,10 +46,11 @@ Future<Fakes> pumpHopApp(
   WidgetTester tester, {
   List<Override> overrides = const [],
   ProgressDoc? doc,
+  FakeSoundPlayer? sound,
   String path = '/',
   Brightness brightness = Brightness.light,
 }) async {
-  final fakes = Fakes(doc: doc);
+  final fakes = Fakes(doc: doc, sound: sound);
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   tester.platformDispatcher.platformBrightnessTestValue = brightness;
@@ -46,17 +60,7 @@ Future<Fakes> pumpHopApp(
   });
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
-        clockProvider.overrideWithValue(fakes.clock),
-        tickerProvider.overrideWithValue(fakes.ticker),
-        randomProvider.overrideWithValue(Random(1)),
-        docStoreProvider.overrideWithValue(fakes.store),
-        speechProvider.overrideWithValue(fakes.speech),
-        soundPlayerProvider.overrideWithValue(fakes.sound),
-        wakeLockProvider.overrideWithValue(fakes.wakeLock),
-        volumeProbeProvider.overrideWithValue(fakes.volume),
-        ...overrides,
-      ],
+      overrides: [...fakeOverrides(fakes), ...overrides],
       child: HopApp(initialLocation: path),
     ),
   );

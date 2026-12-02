@@ -170,7 +170,7 @@ UX:
 Notes: sounds from `node tools/build-sounds.js` (ADR 0005): write the script in this story, music loop quiet and seamless, cheer under 1.5 s. Speech: flutter_tts, language en-IN, prefer an installed offline voice.
 Risky: yes
 Verify: sim + device
-Status: todo
+Status: done
 
 ### S-005 Child skips or stops
 As a child who cannot do a move, I tap Skip and the next animal appears
