@@ -171,7 +171,7 @@ class SessionController extends Notifier<SessionState?> {
     }
     if (state?.sessionId != s.sessionId || state?.index != s.index) return;
     unawaited(ref.read(soundPlayerProvider).playCheer());
-    if (!_hold) _advanceTimer = Timer(_cheerPause, _next);
+    if (!_hold) _scheduleAdvance();
   }
 
   /// App went to the background, or an alert opened: freeze the time.
@@ -203,8 +203,17 @@ class SessionController extends Notifier<SessionState?> {
     if (!_hold) return;
     _hold = false;
     if (state?.phase == MovePhase.finished && _advanceTimer == null) {
-      _advanceTimer = Timer(_cheerPause, _next);
+      _scheduleAdvance();
     }
+  }
+
+  /// At most one pending advance: a second call while one waits does nothing.
+  void _scheduleAdvance() {
+    if (_advanceTimer != null) return;
+    final at = state?.index;
+    _advanceTimer = Timer(_cheerPause, () {
+      if (state?.index == at) _next();
+    });
   }
 
   void _next() {
