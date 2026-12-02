@@ -1,8 +1,11 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/widgets.dart' show AppLifecycleState;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hop_along/core/widgets/animal_view.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
+import 'package:hop_along/features/stickers/ui/stickers_screen.dart';
 import 'package:hop_along/features/session/ui/move_card_screen.dart';
 
 import '../../helpers/pump_app.dart';
@@ -68,5 +71,90 @@ void main() {
       Tristate.isFalse,
     );
     handle.dispose();
+  });
+
+  group('resting', () {
+    Session done(String id) => Session(
+      id: id,
+      localDate: '2026-12-02',
+      moves: const [SessionMove('frog', MoveResult.done)],
+      finishedAt: '2026-12-02T08:00:00',
+    );
+
+    testWidgets('resting shows sleeping parade and words', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpHopApp(
+        tester,
+        doc: ProgressDoc(sessions: [done('a'), done('b')]),
+      );
+      expect(
+        find.text('The animals are resting. Come back tomorrow.'),
+        findsOneWidget,
+      );
+      expect(find.text("You did all of today's moves."), findsOneWidget);
+      expect(find.text('Go'), findsNothing);
+      final views = tester.widgetList<AnimalView>(find.byType(AnimalView));
+      expect(views, hasLength(5));
+      expect(views.map((v) => v.mode), everyElement(AnimalMode.sleep));
+      // Stickers still works.
+      await tester.tap(find.text('Stickers'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StickersScreen), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('with one session a day there is no second line', (
+      tester,
+    ) async {
+      await pumpHopApp(
+        tester,
+        doc: ProgressDoc(
+          settings: const Settings(sessionsPerDay: 1),
+          sessions: [done('a')],
+        ),
+      );
+      expect(
+        find.text('The animals are resting. Come back tomorrow.'),
+        findsOneWidget,
+      );
+      expect(find.text("You did all of today's moves."), findsNothing);
+    });
+
+    testWidgets('resume after midnight shows Go again', (tester) async {
+      final fakes = await pumpHopApp(
+        tester,
+        doc: ProgressDoc(sessions: [done('a'), done('b')]),
+      );
+      expect(find.text('Go'), findsNothing);
+      fakes.clock.advance(const Duration(hours: 15)); // 00:00 on Dec 3
+      await tester.pump();
+      expect(find.text('Go'), findsNothing); // nothing re-checked yet
+      final b = tester.binding;
+      b.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      b.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      b.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      b.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      b.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      b.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Go'), findsOneWidget);
+      expect(
+        find.text('The animals are resting. Come back tomorrow.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('home on top again re-checks the day', (tester) async {
+      final fakes = await pumpHopApp(
+        tester,
+        doc: ProgressDoc(sessions: [done('a'), done('b')]),
+      );
+      await tester.tap(find.text('Stickers'));
+      await tester.pumpAndSettle();
+      fakes.clock.advance(const Duration(hours: 15));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Go'), findsOneWidget);
+    });
   });
 }

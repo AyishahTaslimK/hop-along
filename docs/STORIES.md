@@ -383,7 +383,7 @@ UX:
 - Words: "The animals are resting. Come back tomorrow." and (only if sessionsPerDay > 1) "You did all of today's moves."
 Risky: yes
 Verify: sim
-Status: todo
+Status: done
 
 ### S-012 Parent sets the space size
 As a parent in a small flat, I pick Small room and sessions leave out

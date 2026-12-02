@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hop_along/core/widgets/animal_view.dart';
 import 'package:hop_along/core/widgets/start_button.dart';
+import 'package:hop_along/features/progress/domain/progress_doc.dart';
 import 'package:material_ui/material_ui.dart' show Scaffold;
 
 import '../helpers/pump_app.dart';
@@ -101,4 +102,28 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('S-011: resting home fits at 2x text', (tester) async {
+    _big(tester);
+    await pumpHopApp(
+      tester,
+      doc: ProgressDoc(
+        sessions: [
+          for (final id in ['a', 'b'])
+            Session(
+              id: id,
+              localDate: '2026-12-02',
+              moves: const [SessionMove('frog', MoveResult.done)],
+              finishedAt: '2026-12-02T08:00:00',
+            ),
+        ],
+      ),
+    );
+    expect(
+      find.text('The animals are resting. Come back tomorrow.'),
+      findsOneWidget,
+    );
+    expect(find.text('Stickers'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

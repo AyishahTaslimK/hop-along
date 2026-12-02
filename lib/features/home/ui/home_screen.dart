@@ -46,6 +46,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
   /// True while the first-run safety note is open.
   bool _noteOpen = false;
 
+  late final AppLifecycleListener _lifecycle;
+
   /// Shows the locked safety note once the doc says it was not seen and this
   /// screen is the one on top. No retries: if another route is on top (for
   /// example Grown-ups, after delete all progress), [didPopNext] checks
@@ -75,11 +77,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
   }
 
   @override
-  void didPopNext() => _checkNote();
+  void didPopNext() {
+    ref.invalidate(todayProvider);
+    _checkNote();
+  }
 
   @override
   void dispose() {
     routeWatch.unsubscribe(this);
+    _lifecycle.dispose();
     super.dispose();
   }
 
@@ -107,6 +113,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.invalidate(todayProvider),
+    );
     _checkNote();
   }
 
@@ -140,6 +149,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
     final plan = ref.watch(todaysPlanProvider);
     final doc = ref.watch(progressDocProvider).value;
     final ready = doc?.settings.safetyNoteSeen ?? false;
+    final resting = ref.watch(restingProvider);
     final big = MediaQuery.textScalerOf(context).scale(1) >= _largeText;
     final shown = plan == null ? const <String>[] : plan.take(big ? 3 : 5);
     final names = [
@@ -195,18 +205,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
                     Expanded(
                       child: Center(
                         child: Semantics(
-                          label: "Today's animals: ${names.join(', ')}",
+                          label: resting
+                              ? null
+                              : "Today's animals: ${names.join(', ')}",
                           excludeSemantics: true,
-                          child: _Parade(ids: shown.toList()),
+                          child: _Parade(
+                            ids: shown.toList(),
+                            mode: resting
+                                ? AnimalMode.sleep
+                                : AnimalMode.normal,
+                          ),
                         ),
                       ),
                     ),
-                    GoButton(
-                      semanticLabel: "Go, start today's moves",
-                      onPressed: plan == null || !ready
-                          ? null
-                          : () => _go(plan),
-                    ),
+                    if (resting)
+                      const _RestingMessage()
+                    else
+                      GoButton(
+                        semanticLabel: "Go, start today's moves",
+                        onPressed: plan == null || !ready
+                            ? null
+                            : () => _go(plan),
+                      ),
                     const SizedBox(height: HopSpace.xl),
                     ChildButton(
                       label: 'Stickers',
@@ -229,9 +249,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with RouteAware {
 }
 
 class _Parade extends StatelessWidget {
-  const _Parade({required this.ids});
+  const _Parade({required this.ids, this.mode = AnimalMode.normal});
 
   final List<String> ids;
+  final AnimalMode mode;
 
   @override
   Widget build(BuildContext context) {
@@ -242,7 +263,38 @@ class _Parade extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: HopSpace.s,
-      children: [for (final id in ids) AnimalView(animalId: id, size: size)],
+      children: [
+        for (final id in ids) AnimalView(animalId: id, size: size, mode: mode),
+      ],
+    );
+  }
+}
+
+/// Shown in place of Go when the daily limit is reached.
+class _RestingMessage extends ConsumerWidget {
+  const _RestingMessage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final many =
+        (ref.watch(progressDocProvider).value?.settings.sessionsPerDay ?? 1) >
+        1;
+    return Column(
+      children: [
+        Text(
+          'The animals are resting. Come back tomorrow.',
+          style: context.type.title,
+          textAlign: TextAlign.center,
+        ),
+        if (many) ...[
+          const SizedBox(height: HopSpace.s),
+          Text(
+            "You did all of today's moves.",
+            style: context.type.body,
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ],
     );
   }
 }
