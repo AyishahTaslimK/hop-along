@@ -2,7 +2,10 @@
 // session. Skipped so the suite stays green; the fix removes the skip.
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show AlertDialog, Scaffold;
+import 'package:material_ui/material_ui.dart' show Scaffold;
+
+import 'package:hop_along/features/session/ui/move_card_screen.dart'
+    show stopAlertKey;
 
 import '../helpers/pump_app.dart';
 
@@ -41,7 +44,7 @@ void main() {
     expect(find.text("Stop today's moves?"), findsOneWidget);
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byKey(stopAlertKey),
         matching: find.text('Stop'),
       ),
     );

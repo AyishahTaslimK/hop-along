@@ -39,8 +39,15 @@ class ProgressDots extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: done ? t.accent : t.surfaceSunk,
-        border: Border.all(color: t.accentEdge, width: HopSize.lip / 2),
+        color: done
+            ? t.success
+            : isCurrent
+            ? t.surface
+            : t.surfaceSunk,
+        border: Border.all(
+          color: isCurrent ? t.accentEdge : (done ? t.success : t.accentEdge),
+          width: isCurrent ? HopSize.lip : HopSize.lip / 2,
+        ),
       ),
       child: switch (state) {
         DotState.done => Icon(Icons.check, size: size * 0.7, color: t.onAccent),

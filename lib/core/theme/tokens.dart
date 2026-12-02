@@ -27,6 +27,7 @@ abstract final class HopSize {
   static const double goHalo = 14;
   static const double lip = 3;
   static const double hairline = 1;
+  static const double bannerBorder = 2;
   static const double ringStroke = 20;
   static const double ringWidthFactor = 0.72;
   static const double startButton = 96;

@@ -2,9 +2,12 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show AlertDialog, Scaffold;
+import 'package:material_ui/material_ui.dart' show Scaffold;
 import 'package:hop_along/features/moves/domain/moves.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
+
+import 'package:hop_along/features/session/ui/move_card_screen.dart'
+    show stopAlertKey;
 
 import '../../../helpers/pump_app.dart';
 
@@ -158,7 +161,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byKey(stopAlertKey),
         matching: find.text("Stop"),
       ),
     );

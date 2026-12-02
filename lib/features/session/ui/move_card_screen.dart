@@ -16,6 +16,9 @@ import '../../progress/domain/progress_doc.dart';
 import '../domain/move_timer.dart';
 import '../session_controller.dart';
 
+/// Key of the stop alert, for tests.
+const stopAlertKey = Key('stop-alert');
+
 class MoveCardScreen extends ConsumerStatefulWidget {
   const MoveCardScreen({super.key});
 
@@ -59,7 +62,7 @@ class _MoveCardScreenState extends ConsumerState<MoveCardScreen> {
     if (_asking) return;
     _asking = true;
     _controller.pause();
-    final stop = await showDialog<bool>(
+    final stop = await showAdaptiveDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) => const _StopAlert(),
@@ -306,17 +309,21 @@ class _SoundOffBanner extends StatelessWidget {
       margin: const EdgeInsets.only(top: HopSpace.m),
       padding: const EdgeInsets.all(HopSpace.m),
       decoration: BoxDecoration(
-        color: t.surfaceSunk,
+        color: t.surface,
         borderRadius: BorderRadius.circular(HopRadius.control),
+        border: Border.all(color: t.accentEdge, width: HopSize.bannerBorder),
       ),
       child: Row(
         children: [
-          Icon(Icons.volume_off, color: t.text),
+          CustomPaint(
+            size: const Size.square(HopSize.stopButton / 2),
+            painter: _SpeakerPainter(t.text),
+          ),
           const SizedBox(width: HopSpace.m),
           Expanded(
             child: Text(
               'Turn the sound up so you can hear the animals.',
-              style: context.type.callout,
+              style: context.type.body,
             ),
           ),
         ],
@@ -325,13 +332,60 @@ class _SoundOffBanner extends StatelessWidget {
   }
 }
 
+/// A small speaker with two sound waves.
+class _SpeakerPainter extends CustomPainter {
+  _SpeakerPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final fill = Paint()..color = color;
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w / 12
+      ..strokeCap = StrokeCap.round;
+    final body = Path()
+      ..moveTo(w * 0.05, h * 0.38)
+      ..lineTo(w * 0.28, h * 0.38)
+      ..lineTo(w * 0.5, h * 0.16)
+      ..lineTo(w * 0.5, h * 0.84)
+      ..lineTo(w * 0.28, h * 0.62)
+      ..lineTo(w * 0.05, h * 0.62)
+      ..close();
+    canvas
+      ..drawPath(body, fill)
+      ..drawArc(
+        Rect.fromCircle(center: Offset(w * 0.5, h * 0.5), radius: w * 0.22),
+        -0.9,
+        1.8,
+        false,
+        line,
+      )
+      ..drawArc(
+        Rect.fromCircle(center: Offset(w * 0.5, h * 0.5), radius: w * 0.4),
+        -0.9,
+        1.8,
+        false,
+        line,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_SpeakerPainter old) => old.color != color;
+}
+
 class _StopAlert extends StatelessWidget {
   const _StopAlert();
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return AlertDialog(
+    return AlertDialog.adaptive(
+      key: stopAlertKey,
       title: Text("Stop today's moves?", style: context.type.title),
       content: Text('Moves you finished are kept.', style: context.type.body),
       actions: [
