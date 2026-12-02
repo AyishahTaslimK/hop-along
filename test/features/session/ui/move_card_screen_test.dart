@@ -1,8 +1,12 @@
 import 'dart:convert';
 import 'dart:ui';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Scaffold;
+import 'package:material_ui/material_ui.dart'
+    show Scaffold, TargetPlatform, Text;
 import 'package:hop_along/features/moves/domain/moves.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
 
@@ -132,6 +136,27 @@ void main() {
     expect(fakes.speech.spoken, [promptOf(fakes, 0), promptOf(fakes, 1)]);
     expect(find.text(promptOf(fakes, 1)), findsOneWidget);
     expect(find.text("Start"), findsOneWidget);
+  });
+
+  testWidgets('R21: iOS stop alert uses Cupertino actions, Keep moving is '
+      'the default', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await pumpHopApp(tester);
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    final actions = tester
+        .widgetList<CupertinoDialogAction>(find.byType(CupertinoDialogAction))
+        .toList();
+    expect(actions, hasLength(2));
+    final keep = actions.firstWhere(
+      (a) => (a.child as Text).data == 'Keep moving',
+    );
+    final stop = actions.firstWhere((a) => (a.child as Text).data == 'Stop');
+    expect(keep.isDefaultAction, isTrue);
+    expect(stop.isDestructiveAction, isTrue);
   });
 
   testWidgets("stop alert pauses and keep moving resumes paused", (

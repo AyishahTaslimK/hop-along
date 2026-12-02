@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -384,23 +385,39 @@ class _StopAlert extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    final keep = Text('Keep moving', style: context.type.headline);
+    final stop = Text(
+      'Stop',
+      style: context.type.headline.copyWith(color: t.destructive),
+    );
     return AlertDialog.adaptive(
       key: stopAlertKey,
       title: Text("Stop today's moves?", style: context.type.title),
       content: Text('Moves you finished are kept.', style: context.type.body),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text('Keep moving', style: context.type.headline),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(
-            'Stop',
-            style: context.type.headline.copyWith(color: t.destructive),
-          ),
-        ),
-      ],
+      actions: ios
+          ? [
+              CupertinoDialogAction(
+                isDefaultAction: true,
+                onPressed: () => Navigator.of(context).pop(false),
+                child: keep,
+              ),
+              CupertinoDialogAction(
+                isDestructiveAction: true,
+                onPressed: () => Navigator.of(context).pop(true),
+                child: stop,
+              ),
+            ]
+          : [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: keep,
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: stop,
+              ),
+            ],
     );
   }
 }
