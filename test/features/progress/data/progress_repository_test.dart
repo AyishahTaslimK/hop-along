@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -150,6 +151,8 @@ void main() {
     },
   );
 
+  r23Tests();
+
   test('R18: a read that keeps failing opens read-only, never writes, '
       'never moves the file', () async {
     final bad = _BadStore(readThrows: true);
@@ -199,4 +202,54 @@ class _BadStore implements DocStore {
     if (keepThrows) throw StorageException('rename failed');
     kept.add(tag);
   }
+}
+
+class _FlakyStore extends MemoryStore {
+  _FlakyStore(this.failures);
+  int failures;
+
+  @override
+  Future<String?> read() async {
+    if (failures > 0) {
+      failures--;
+      throw StorageException('busy');
+    }
+    return super.read();
+  }
+}
+
+void r23Tests() {
+  final clock = FakeClock(DateTime(2026, 12, 2, 9));
+  test('R23: read-only mode re-reads at startSession and recovers', () async {
+    final store = _FlakyStore(3)
+      ..text = jsonEncode(
+        const ProgressDoc(stickers: [Sticker('frog', '2026-12-01')]).toJson(),
+      );
+    final repo = ProgressRepository(store, clock);
+    await repo.load();
+    expect(repo.readOnly, isTrue);
+    await repo.startSession(['frog']);
+    expect(repo.readOnly, isFalse);
+    expect(repo.doc.stickers, hasLength(1));
+    expect(repo.doc.sessions, hasLength(1));
+    expect(store.writes, 1);
+    expect(store.text, contains('frog'));
+    expect(
+      (await ProgressRepository(store, clock).load()).stickers,
+      hasLength(1),
+    );
+  });
+
+  test(
+    'R23: still failing at startSession stays read-only, no write',
+    () async {
+      final store = _FlakyStore(99);
+      final repo = ProgressRepository(store, clock);
+      await repo.load();
+      await repo.startSession(['frog']);
+      expect(repo.readOnly, isTrue);
+      expect(store.writes, 0);
+      expect(repo.doc.sessions, hasLength(1));
+    },
+  );
 }

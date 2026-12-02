@@ -139,6 +139,8 @@ lost if killed"). Design:
    error (I/O, busy) is retried 3 times; if it still fails, or the rename
    fails, the repository opens read-only: the doc is empty and held in
    memory, saves are skipped, and the file on disk is never overwritten.
+   `startSession` re-reads once while read-only; if the file now reads, it
+   is adopted and read-only ends (the empty doc is never written over it).
 4. `finishSession` decides the sticker with `StickerRule.pick(done moves,
    owned, Random)` and writes `finishedAt` and the sticker in the same
    save, so there is never a finished session without its sticker or a

@@ -28,10 +28,9 @@ void main() {
       // the repository opens read-only on every launch, so nothing the
       // child earns is ever saved again.
       expect(repo.readOnly, isFalse);
-      final kept = dir
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.contains('.corrupt.'));
+      final kept = dir.listSync().whereType<File>().where(
+        (f) => f.path.contains('.corrupt.'),
+      );
       expect(kept, hasLength(1));
     },
   );

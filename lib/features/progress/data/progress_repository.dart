@@ -115,8 +115,25 @@ class ProgressRepository {
     return write;
   }
 
+  /// In read-only mode, tries the file once more. If it now reads and
+  /// decodes, adopts it (never writing the empty in-memory doc over it).
+  Future<void> _tryLeaveReadOnly() async {
+    if (!_readOnly) return;
+    try {
+      final text = await _store.read();
+      _doc = text == null
+          ? const ProgressDoc()
+          : ProgressDoc.fromJson(jsonDecode(text) as Map<String, dynamic>);
+      _readOnly = false;
+    } on Object catch (e) {
+      debugPrint('re-reading the progress file failed: $e');
+    }
+  }
+
   /// Saves a new open session for today before the move card shows.
   Future<Session> startSession(List<String> moveIds) async {
+    await _tryLeaveReadOnly();
+    await _tryLeaveReadOnly();
     final session = Session(
       id: 's-${_clock.now().microsecondsSinceEpoch}',
       localDate: _clock.localDate(),
