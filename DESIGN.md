@@ -72,7 +72,7 @@ Bouncy, never frantic. Presses scale to 0.94 in 90 ms and spring back
 scale 0 → 1.15 → 1 over 450 ms with a half turn. Animal loops: 2 frames
 at 4 frames per second, a gentle bob. Countdown ring moves smoothly
 (not ticking). Reduce Motion: animals hold frame 1, pops become 200 ms
-fades, the ring still empties.
+fades, presses no longer scale, the ring still empties.
 
 ## Components
 
