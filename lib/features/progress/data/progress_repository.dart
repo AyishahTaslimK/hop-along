@@ -133,9 +133,10 @@ class ProgressRepository {
   /// Changes the settings and saves at once. With [strict] (Grown-ups
   /// controls), a change that cannot be saved is not kept: in read-only mode
   /// nothing changes, and after a failed save the stored value comes back.
+  /// Returns false when refused (strict and read-only), true otherwise.
   /// Without it (the first-run note flag) the change stays in memory, so the
   /// app never gets stuck behind a note that cannot be saved.
-  Future<void> updateSettings(
+  Future<bool> updateSettings(
     Settings Function(Settings) change, {
     bool strict = false,
   }) {
@@ -144,7 +145,7 @@ class ProgressRepository {
       final before = _doc.settings;
       if (strict && _readOnly) {
         debugPrint('settings change refused: the progress file is read-only');
-        return;
+        return false;
       }
       final next = ProgressDoc(
         settings: change(before),
@@ -153,6 +154,7 @@ class ProgressRepository {
       );
       try {
         await _apply(next);
+        return true;
       } on Object {
         if (strict && identical(_doc, next)) {
           _doc = ProgressDoc(

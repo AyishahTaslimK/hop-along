@@ -11,8 +11,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hop_along/core/widgets/animal_view.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:hop_along/features/moves/domain/moves.dart';
 import 'package:hop_along/features/parent/ui/parent_screen.dart';
+import 'package:hop_along/features/progress/data/progress_providers.dart';
 import 'package:hop_along/features/progress/domain/progress_doc.dart';
 import 'package:material_ui/material_ui.dart' show Switch, TextButton, Theme;
 
@@ -285,5 +287,102 @@ void main() {
     await tester.pumpAndSettle();
     expect(savedSettings(fakes)['musicOn'], true);
     handle.dispose();
+  });
+
+  group('M3 R3: parent notices', () {
+    const saveFailed = "Couldn't save. Please try again.";
+    const deleteFailed = "Couldn't delete. Please try again.";
+
+    Settings stored(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(ParentScreen)))
+            .read(progressDocProvider)
+            .requireValue
+            .settings;
+
+    Future<Fakes> openReadOnlyParent(WidgetTester tester) async {
+      final fakes = await pumpHopApp(tester, unreadable: true);
+      // The first-run note stays in memory when it cannot be saved.
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      unawaited(GoRouter.of(tester.element(find.text('Go'))).push('/parent'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ParentScreen), findsOneWidget);
+      return fakes;
+    }
+
+    testWidgets('a failed settings save shows the notice and keeps the value', (
+      tester,
+    ) async {
+      final fakes = await _openParent(tester);
+      expect(find.text(saveFailed), findsNothing);
+      fakes.store.failWrites = true;
+      await tester.tap(find.text('Small room'));
+      await tester.pumpAndSettle();
+      expect(find.text(saveFailed), findsOneWidget);
+      expect(stored(tester).space, Space.big);
+      expect(find.byType(ParentScreen), findsOneWidget);
+    });
+
+    testWidgets('a settings change refused in read-only mode shows it', (
+      tester,
+    ) async {
+      await openReadOnlyParent(tester);
+      await tester.tap(find.text('Small room'));
+      await tester.pumpAndSettle();
+      expect(find.text(saveFailed), findsOneWidget);
+      expect(stored(tester).space, Space.big);
+    });
+
+    testWidgets('a good save shows no notice', (tester) async {
+      await _openParent(tester);
+      await tester.tap(find.text('Small room'));
+      await tester.pumpAndSettle();
+      expect(find.text(saveFailed), findsNothing);
+      expect(stored(tester).space, Space.small);
+    });
+
+    testWidgets('a failed delete shows the notice and changes nothing', (
+      tester,
+    ) async {
+      final fakes = await _openParent(tester);
+      expect(find.text(deleteFailed), findsNothing);
+      fakes.store.failWrites = true;
+      await _tapDelete(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text(deleteFailed), findsOneWidget);
+      expect(find.byType(ParentScreen), findsOneWidget);
+      expect(find.text('Before you start'), findsNothing);
+      expect(stored(tester).safetyNoteSeen, isTrue);
+      final saved = jsonDecode(fakes.store.text!) as Map<String, dynamic>;
+      expect(saved['stickers'], hasLength(2));
+    });
+
+    testWidgets('a delete refused in read-only mode shows the notice', (
+      tester,
+    ) async {
+      await openReadOnlyParent(tester);
+      await _tapDelete(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text(deleteFailed), findsOneWidget);
+      expect(find.byType(ParentScreen), findsOneWidget);
+      expect(find.text('Before you start'), findsNothing);
+      expect(stored(tester).safetyNoteSeen, isTrue);
+    });
+
+    testWidgets('the notice is announced by screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      final fakes = await _openParent(tester);
+      fakes.store.failWrites = true;
+      await tester.tap(find.text('Small room'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final node = tester.getSemantics(find.text(saveFailed));
+      expect(node.label, saveFailed);
+      expect(node.flagsCollection.isLiveRegion, isTrue);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+      handle.dispose();
+    });
   });
 }

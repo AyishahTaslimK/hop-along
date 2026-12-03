@@ -62,8 +62,12 @@ Future<Fakes> pumpHopApp(
   String path = '/',
   Brightness brightness = Brightness.light,
   bool firstRun = false,
+
+  /// True: the store cannot be read, so the repository opens read-only.
+  bool unreadable = false,
 }) async {
   final fakes = Fakes(doc: doc, sound: sound, firstRun: firstRun);
+  fakes.store.failReads = unreadable;
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   tester.platformDispatcher.platformBrightnessTestValue = brightness;

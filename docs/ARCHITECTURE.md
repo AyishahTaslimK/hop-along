@@ -81,8 +81,13 @@ App to background (AppLifecycleListener: hidden/paused) -> SessionController.pau
 
 Errors: the store throws `StorageException`; the repository lets it
 reach the controller, which keeps the in-memory state and retries the
-save on the next write. Nothing is swallowed silently; the child never
-sees a storage error (no words for it in docs/UX.md, so none are shown).
+save on the next write. Nothing is swallowed silently. The child never
+sees a storage error. The parent sees two notices, only on the Grown-ups
+screen: "Couldn't save. Please try again." when a settings save fails or
+is refused (read-only), and "Couldn't delete. Please try again." when
+Delete all progress fails or is refused (words in docs/UX.md). The
+repository tells the screen by return value (`updateSettings` and
+`deleteAll` return false when refused) or by throwing.
 Speech or sound failure: logged, prompt text stays on screen.
 
 ## Sources of truth

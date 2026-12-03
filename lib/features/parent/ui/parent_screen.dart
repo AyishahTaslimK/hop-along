@@ -12,6 +12,9 @@ import '../../progress/data/progress_providers.dart';
 import '../../progress/domain/progress_doc.dart';
 import 'settings_controls.dart';
 
+const _saveFailed = "Couldn't save. Please try again.";
+const _deleteFailed = "Couldn't delete. Please try again.";
+
 /// The Grown-ups screen: a grouped list. Each setting saves at once.
 class ParentScreen extends ConsumerStatefulWidget {
   const ParentScreen({super.key});
@@ -25,6 +28,24 @@ class _ParentScreenState extends ConsumerState<ParentScreen> {
   /// a second tap does nothing.
   bool _deleting = false;
 
+  /// A short notice at the bottom of this screen. SnackBar is a live
+  /// region, so screen readers announce it.
+  void _notice(String words) {
+    if (!mounted) return;
+    final t = context.tokens;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: t.text,
+          content: Text(
+            words,
+            style: context.type.body.copyWith(color: t.background),
+          ),
+        ),
+      );
+  }
+
   Future<void> _deleteAll() async {
     if (_deleting) return;
     _deleting = true;
@@ -35,25 +56,32 @@ class _ParentScreenState extends ConsumerState<ParentScreen> {
       );
       if (!(confirmed ?? false) || !mounted) return;
       final deleted = await ref.read(progressRepositoryProvider).deleteAll();
-      // Refused (read-only) or failed to save: nothing changed, stay here.
-      if (deleted && mounted) context.go('/');
+      if (!mounted) return;
+      if (deleted) {
+        context.go('/');
+      } else {
+        // Refused (read-only): nothing changed, stay here.
+        _notice(_deleteFailed);
+      }
     } on Object catch (e) {
       debugPrint('delete all progress failed: $e');
+      _notice(_deleteFailed);
     } finally {
       _deleting = false;
     }
   }
 
   /// Saves a settings change at once, behind any delete in progress.
-  void _save(Settings Function(Settings) change) {
-    unawaited(
-      ref
+  Future<void> _save(Settings Function(Settings) change) async {
+    try {
+      final saved = await ref
           .read(progressRepositoryProvider)
-          .updateSettings(change, strict: true)
-          .catchError((Object e) {
-            debugPrint('saving a setting failed: $e');
-          }),
-    );
+          .updateSettings(change, strict: true);
+      if (!saved) _notice(_saveFailed);
+    } on Object catch (e) {
+      debugPrint('saving a setting failed: $e');
+      _notice(_saveFailed);
+    }
   }
 
   @override
@@ -76,7 +104,7 @@ class _ParentScreenState extends ConsumerState<ParentScreen> {
                 Space.big: 'Big room or outdoors',
               },
               value: settings.space,
-              onChanged: (v) => _save((s) => s.copyWith(space: v)),
+              onChanged: (v) => unawaited(_save((s) => s.copyWith(space: v))),
             ),
             const _Helper('Small room leaves out running and big jumps.'),
             const _Group("Today's moves"),
@@ -85,14 +113,15 @@ class _ParentScreenState extends ConsumerState<ParentScreen> {
               group: 'Sessions per day',
               options: const {1: '1', 2: '2', 3: '3'},
               value: settings.sessionsPerDay,
-              onChanged: (v) => _save((s) => s.copyWith(sessionsPerDay: v)),
+              onChanged: (v) =>
+                  unawaited(_save((s) => s.copyWith(sessionsPerDay: v))),
             ),
             const _Helper('After this many, the animals rest until tomorrow.'),
             const _Group('Sound'),
             SwitchRow(
               label: 'Music during moves',
               value: settings.musicOn,
-              onChanged: (v) => _save((s) => s.copyWith(musicOn: v)),
+              onChanged: (v) => unawaited(_save((s) => s.copyWith(musicOn: v))),
             ),
             const _Group('Safety'),
             _Row(

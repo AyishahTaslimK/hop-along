@@ -48,11 +48,11 @@ screenshots possible; see DEV-5, DEV-9, DEV-11, DEV-14).
 | R1 | P2 | lib/features/home/ui/home_screen.dart:146-162; lib/features/session/session_controller.dart:93-97; lib/features/progress/data/progress_repository.dart:211-230 | Go does nothing when the save of the new session fails. `startSession` adds the session to the in-memory doc, the write throws `StorageException`, `SessionController.start` lets it out, `_go` rethrows it as an unhandled async error, and `/move` is never pushed. Every other save in the app (results, finish, safety note) keeps the doc in memory and goes on, as ARCHITECTURE "Errors" says; this one blocks the core loop. Each further tap also adds another phantom open session in memory and re-plans the parade. | Phone storage is full. The child taps Go: nothing happens, again and again; the parade changes animals with each tap. Repro (scratch widget test, fails on head): `pumpHopApp`, then `fakes.store.failWrites = true`, tap the "Go, start today's moves" button, `pumpAndSettle`: router location is `/`, not `/move`. Fix: when the write fails, keep the session in memory and go on (catch `StorageException` in `startSession` or in `start`, log it, return the session; the next write saves it, as for results). Add that test to test/review/final_review_test.dart, plus: after `failWrites = false` and one finished move, the file holds the session. | fixed in 5350ac5 |
 | R2 | P3 | lib/features/session/ui/all_done_screen.dart:175, 199; lib/features/parent/ui/parent_gate_sheet.dart:287 | Three screen-reader labels are not in docs/UX.md: "Today's animals wave", "All 30 animal stickers", "Your answer". CLAUDE.md: words on screen come from UX.md exactly. | TalkBack reads words nobody approved; a later UX.md edit misses them. Fix: add the three labels to the matching UX.md Accessibility lines (all-done, gate), or change the code to words already there. | fixed in 5350ac5 |
 | R3 | P3 | test/architecture_test.dart:13-45 | The architecture test checks two rules (no cross-feature ui/data import, ui never imports the store). It does not check "only core/clock calls DateTime.now()", "domain is pure Dart", "ui never imports a plugin or dart:io", or "no raw colours or font sizes outside core/theme". All four hold today (grep), but nothing fails if one breaks. | A later change calls `DateTime.now()` in a feature; tests stay green and the daily limit stops being testable with the fixed clock. Fix: add those four checks to the test (import and text scans, art folder and core/theme excepted). | fixed in 054d710 |
-| M3 R3 | P3 | (see docs/reviews/M3.md) | Failed delete or Grown-ups settings save gives the parent no sign; needs UX words, the user decides. | Carried. | open |
+| M3 R3 | P3 | (see docs/reviews/M3.md) | Failed delete or Grown-ups settings save gives the parent no sign; needs UX words, the user decides. | Carried. | fixed in this commit |
 | M4 R12 | P4 | (see docs/reviews/M4.md) | Storyboard lacks the Named colors capability line. | Carried. | fixed in 054d710 |
 | M4 R13 | P4 | (see docs/reviews/M4.md) | DESIGN.md Reduce Motion omits "presses do not scale". | Carried. | fixed in 054d710 |
 
-Fix round 1: R1, R2, R3, M4 R12, M4 R13 fixed. Open: P3 1 (M3 R3, needs UX words).
+Fix round 1: R1, R2, R3, M4 R12, M4 R13 fixed. M3 R3 fixed later with the user's words (see Final report).
 The final report is written after round 2 of the final review.
 
 ## Round 2
@@ -120,9 +120,9 @@ aside, never overwritten.
 
 ### Open findings
 
-- M3 R3 (P3): if a delete or a Grown-ups change cannot be saved (for
-  example, the phone is full), the parent sees no message. Fixing it
-  needs words added to docs/UX.md first. That is your decision.
+Only one, optional. (M3 R3, the parent save-error notice, is now fixed: a failed or refused delete or Grown-ups save shows a short notice on the Grown-ups screen only, with the words you approved in docs/UX.md.)
+
+
 - R4 (P4): the automatic style check could catch more kinds of raw
   sizes. None are in the code today.
 

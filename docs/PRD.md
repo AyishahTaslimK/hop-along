@@ -177,6 +177,7 @@ Confirmed 2026-12-01. Earlier text in this PRD is updated to match.
 | Local store | One JSON file written atomically (ADR 0002), not SQLite: no native database or code generation needed | Auto (Gate 3) |
 | Verification split | `sim` on the Android emulator; real-phone checks (3 m readability, sound, wake lock, cold start, TalkBack) and all iOS checks go to docs/deferred/DEVICE.md; store items to docs/deferred/STORE.md | Auto (Gate 3) |
 | Backups and the privacy promise | Keep the phone's own system backup (Android Auto Backup, iCloud) on, so a parent who moves to a new phone keeps progress. "No data leaves the device" means the app never sends anything; the privacy text and store answers say the phone's own backup may include the file (M4 R3). No `allowBackup="false"` | Auto (M4 review R3) |
+| Parent-facing save-error words | A failed or refused Grown-ups settings save shows "Couldn't save. Please try again."; a failed or refused delete shows "Couldn't delete. Please try again." Both as a short SnackBar on the Grown-ups screen only; children never see them (M3 R3) | User approved (added after review) |
 
 ## Glossary (optional)
 

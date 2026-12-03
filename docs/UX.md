@@ -168,7 +168,8 @@ UX:
   - Group "Safety"; row "Read the safety note"
   - Group "Progress"; destructive row "Delete all progress"
   - Footer "No data leaves this phone. No accounts, no ads."
-- Accessibility: segmented controls labelled with group name; all rows 48 pt+.
+  - Notice (SnackBar, bottom of this screen only, never on a child screen) when a setting could not be saved or was refused (read-only): "Couldn't save. Please try again." The control keeps the stored value.
+- Accessibility: segmented controls labelled with group name; all rows 48 pt+. The notice is a SnackBar, so screen readers announce it (live region).
 
 ### delete-confirm
 
@@ -176,3 +177,4 @@ UX:
 - Place: alert on parent.
 - Words: title "Delete all progress?", body "All stickers will be removed. This cannot be undone.", buttons "Cancel" (default) and "Delete" (destructive).
 - Flow: Delete -> stickers and sessions removed, settings kept except safety note -> home with the safety-note sheet (first-run behaviour). Cancel -> parent unchanged.
+- Failure: delete could not be saved or was refused (read-only) -> stay on parent, nothing changes, notice (SnackBar on parent) "Couldn't delete. Please try again." The safety note does not reset.
