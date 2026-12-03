@@ -25,6 +25,32 @@ void main() {
     expect(main, isNot(contains('<uses-feature')));
   });
 
+  test(
+    'manifest can see the speech engine (Android 11+ package visibility)',
+    () {
+      final main = _read('android/app/src/main/AndroidManifest.xml');
+      final queries = RegExp(r'<queries>[\s\S]*?</queries>').firstMatch(main);
+      expect(queries, isNotNull);
+      expect(
+        queries!.group(0),
+        contains('android.intent.action.TTS_SERVICE'),
+        reason: 'flutter_tts cannot bind to a speech engine without it',
+      );
+    },
+  );
+
+  test(
+    'system backup stays on and the privacy text says so (PRD decision)',
+    () {
+      final main = _read('android/app/src/main/AndroidManifest.xml');
+      expect(main, isNot(contains('allowBackup="false"')));
+      final policy = _read('docs/store/privacy.md')
+          .replaceAll(RegExp(r'\s*\n>?\s*'), ' ');
+      expect(policy, contains("phone's own system backup"));
+      expect(policy, isNot(contains('saved only on this phone')));
+    },
+  );
+
   test('only the debug and profile manifests may use the internet', () {
     for (final f in ['debug', 'profile']) {
       final p = _permissions(_read('android/app/src/$f/AndroidManifest.xml'));

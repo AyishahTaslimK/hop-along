@@ -176,6 +176,7 @@ Confirmed 2026-12-01. Earlier text in this PRD is updated to match.
 | Plan approval (Gate 3), auto mode | Auto-approved 2026-12-02. The user would have been asked to approve: modules core (clock, theme, router, storage, platform, widgets) + features (moves, progress, session, home, stickers, safety, parent); milestones M0 Setup 2, M1 Core loop 5, M2 First run and grown-ups 3, M3 Limits and space 4, M4 Store ready 4 (18 stories); risky S-004, S-006, S-007, S-010, S-011; dropped camera/motion checking, video, scores, accounts, analytics/ads, tablet | Auto (building-app-from-prd-auto) |
 | Local store | One JSON file written atomically (ADR 0002), not SQLite: no native database or code generation needed | Auto (Gate 3) |
 | Verification split | `sim` on the Android emulator; real-phone checks (3 m readability, sound, wake lock, cold start, TalkBack) and all iOS checks go to docs/deferred/DEVICE.md; store items to docs/deferred/STORE.md | Auto (Gate 3) |
+| Backups and the privacy promise | Keep the phone's own system backup (Android Auto Backup, iCloud) on, so a parent who moves to a new phone keeps progress. "No data leaves the device" means the app never sends anything; the privacy text and store answers say the phone's own backup may include the file (M4 R3). No `allowBackup="false"` | Auto (M4 review R3) |
 
 ## Glossary (optional)
 
