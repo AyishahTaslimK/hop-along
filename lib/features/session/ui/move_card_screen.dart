@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -140,29 +142,36 @@ class _MoveCardScreenState extends ConsumerState<MoveCardScreen> {
                   ],
                 ),
                 if (session.soundOff) const _SoundOffBanner(),
+                // The prompt always shows in full; the animal shrinks to
+                // the room left above it, so nothing is ever clipped.
                 Expanded(
-                  child: SingleChildScrollView(
-                    child: Center(
-                      child: Column(
-                        children: [
-                          const SizedBox(height: HopSpace.l),
-                          AnimalView(
-                            animalId: move.id,
-                            size: width * (big ? 0.30 : 0.58),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: HopSpace.l),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, box) => Center(
+                            child: AnimalView(
+                              animalId: move.id,
+                              size: math.min(
+                                width * (big ? 0.30 : 0.58),
+                                box.maxHeight,
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: HopSpace.l),
-                          Text(
-                            move.prompt,
-                            textAlign: TextAlign.center,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            textScaler: MediaQuery.textScalerOf(context)
-                                .clamp(maxScaleFactor: 1.1),
-                            style: context.type.title,
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: HopSpace.l),
+                      Text(
+                        move.prompt,
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        textScaler: MediaQuery.textScalerOf(context)
+                            .clamp(maxScaleFactor: 1.1),
+                        style: context.type.title,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: HopSpace.l),
