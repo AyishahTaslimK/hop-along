@@ -54,3 +54,123 @@ screenshots possible; see DEV-5, DEV-9, DEV-11, DEV-14).
 
 Fix round 1: R1, R2, R3, M4 R12, M4 R13 fixed. Open: P3 1 (M3 R3, needs UX words).
 The final report is written after round 2 of the final review.
+
+## Round 2
+
+Head 649eaad. Tests 234 passed, `flutter analyze` clean. No emulator or
+release build (D: about 2.5 GB free).
+
+| ID | Check | Status |
+| --- | --- | --- |
+| R1 | `_startSession` catches `StorageException`; `_apply` sets `_doc` (and emits on `changes`) before the write, so the session is in memory and the next write (whole doc) saves it. Read-only: `_apply` skips the write, unchanged. Delete: start still waits in `_afterDelete`; a delete after an unsaved start empties sessions as before. Queue order kept (writes chained on `_queue`; the failed write is swallowed there). Finish/daily limit see the in-memory session as they would a saved one; no duplicate (doc is rewritten whole, sessions by id). JsonFileStore wraps every `FileSystemException` as `StorageException`, so the catch covers real I/O. Both new tests in test/review/final_review_test.dart fail on the pre-fix repository (checked: 0 passed, 2 failed) and pass on head. | confirmed fixed |
+| R2 | The three labels in all_done_screen.dart and parent_gate_sheet.dart match the new UX.md Accessibility lines word for word. | confirmed fixed |
+| R3 | Four new tests in test/architecture_test.dart. Scratch files with `DateTime.now()`, `dart:io` and Flutter imports in domain, a plugin and `dart:io` in ui, `Color(0x`, `fontSize: 12`, `EdgeInsets.all(8)` made all four fail; removed after. Paths are normalised (`\` to `/`), and `lib/features/*/domain/` matches the 7 real domain files. Small gaps are R4. | confirmed fixed |
+| M4 R12 | Storyboard `<dependencies>` has the Named colors capability. | confirmed fixed |
+| M4 R13 | DESIGN.md Reduce Motion says presses no longer scale. | confirmed fixed |
+
+New finding:
+
+| ID | P | Where | Finding | Failure scenario | Status |
+| --- | --- | --- | --- | --- | --- |
+| R4 | P4 | test/architecture_test.dart:56-63, 98-117 | The raw-value scan misses `Color.fromARGB`/`fromRGBO`, `EdgeInsetsDirectional`, `SizedBox(height: 16)`, `Radius.circular(8)`, any number after the first `EdgeInsets` argument, and a `DateTime.now` tear-off. None occur in lib today (grep). | A later raw spacing number slips past the test; only review would catch it. Optional: add those patterns. | open |
+
+Round 2 result: open P0 0, P1 0, P2 0, P3 1 (M3 R3, the user's decision
+on words), P4 1 (R4). The final review is closed.
+
+## Final report
+
+Hop Along is a phone app for children aged 3 to 5 (Android and iPhone,
+one Flutter codebase). It offers five short animal moves a day, a
+sticker for finishing, and a small Grown-ups corner. Everything stays on
+the phone: no internet, accounts, ads or tracking. 234 automated tests
+pass and the code checker finds no issues.
+
+### What was built
+
+- **M0 Setup:** the app skeleton; colours, type and spacing in light and
+  dark; all 30 animal drawings.
+- **M1 Core loop:** Go starts five moves. Each move has a picture, a
+  spoken prompt and a timer ring, with pause, skip and stop (stop asks
+  first). Finishing earns a sticker, which is still there after the app
+  closes. The sticker book holds all 30 animals.
+- **M2 First run and grown-ups:** a safety note on first use (Go is
+  locked until the parent taps OK). A Grown-ups gate: hold a button for
+  3 seconds, then answer a sum. Delete all progress, after which the note
+  shows again.
+- **M3 Limits and space:** a daily limit (the animals sleep until
+  midnight), Sessions per day, Space size (Small room leaves out big
+  moves), and Music on or off.
+- **M4 Store ready:** the app icon and launch screen; screen-reader
+  labels, very large text and Reduce Motion; store privacy answers
+  (docs/store/privacy.md); no phone permissions; release build settings.
+
+### PRD coverage
+
+Every PRD requirement (FR-1 to FR-10, P0 and P1) and every promise
+(privacy, accessibility, music decision) has a story, and each acceptance
+line a computer can check has an automated test. Still waiting:
+- End-to-end runs for FR-2, FR-5 and FR-6 (DEV-4).
+- Real-phone checks for FR-3 (DEV-2, DEV-3).
+- Store privacy forms (STORE-1, STORE-2).
+- TalkBack and large-text screenshots (DEV-14, DEV-16).
+- The under-1-second start time (DEV-15).
+
+A failed save never blocks the child. A damaged progress file is set
+aside, never overwritten.
+
+### Open findings
+
+- M3 R3 (P3): if a delete or a Grown-ups change cannot be saved (for
+  example, the phone is full), the parent sees no message. Fixing it
+  needs words added to docs/UX.md first. That is your decision.
+- R4 (P4): the automatic style check could catch more kinds of raw
+  sizes. None are in the code today.
+
+### Waiting for you (exact steps in docs/deferred/)
+
+Real phone or Mac (DEVICE.md):
+- DEV-1: Run the app on an iPhone simulator, light and dark.
+- DEV-2: Move card on an Android phone: readable from 3 m, cheer volume, screen stays on.
+- DEV-3: The same move-card check on an iPhone.
+- DEV-4: Run the two end-to-end tests on the emulator.
+- DEV-5: M1 screenshots (move card, all done, sticker book).
+- DEV-6: The full flow on an iPhone.
+- DEV-7: Spoken prompts in an Indian English voice, offline.
+- DEV-8: iPhone Stop alert style (done).
+- DEV-9: M2 screenshots (safety note, gate, Grown-ups, delete).
+- DEV-10: Gate sheet and delete alert on an iPhone.
+- DEV-11: M3 screenshots (resting home, settings).
+- DEV-12: M3 settings and daily limit on an iPhone.
+- DEV-13: Launcher icon and launch screen on Android and iPhone.
+- DEV-14: Every screen at the largest text size, light and dark.
+- DEV-15: Cold start time on a mid-range Android phone (target under 1 s).
+- DEV-16: TalkBack walk-through of a full session.
+- DEV-17: Release build and the core loop on the emulator.
+
+Store accounts or your choices (STORE.md):
+- STORE-1: Apple App Privacy label ("Data Not Collected"), Kids Category.
+- STORE-2: Play Data safety, target audience, Designed for Families.
+- STORE-3: Put the privacy policy on a public page.
+- STORE-4: Content rating questionnaires.
+- STORE-5: Store screenshots.
+- STORE-6: Choose a support email.
+- STORE-7: Create the Android upload key (never commit it).
+- STORE-8: Upload to Play internal testing.
+- STORE-9: Upload to TestFlight (needs a Mac).
+
+A person (MANUAL.md):
+- MAN-1: Try all 30 moves with a child aged 3 to 5.
+
+Stuck: none.
+
+### Disk space
+
+Drive D has about 2.5 GB free. That was too little for the emulator
+screenshots, the end-to-end runs and the release build, so they were
+deferred. Free about 10 GB on D and they can all run (DEV-4, DEV-5,
+DEV-9, DEV-11, DEV-13, DEV-14, DEV-17, STORE-5).
+
+### Next
+
+Set up the store accounts and work through STORE-1 to STORE-9. Before a
+release, run the device checks above.
