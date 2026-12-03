@@ -26,7 +26,8 @@ docs/deferred/.
 - If the session has been compacted or context runs low: an agent
   finishes the current story, updates `docs/STATE.md`, commits, and
   reports it; the orchestrator starts a fresh agent to continue.
-- Never push.
+- Push `main` to `origin` (github.com/AyishahTaslimK/hop-along) only
+  when the user asks. Never force-push.
 
 ## Project rules
 - Read docs/ARCHITECTURE.md before adding a module or a dependency. A
