@@ -120,7 +120,7 @@ UX:
   - Complete "Sticker book complete. You have all 30 animals."
   - Full now "Your sticker book is full."
   - Button "Bye"
-- Accessibility: sticker image label "Frog sticker". Bye 72 pt, full width, bottom.
+- Accessibility: sticker image label "Frog sticker". Bye 72 pt, full width, bottom. Screen-reader-only labels (not visible text): the five waving animals are one image labelled "Today's animals wave"; on the book-complete screen the sticker grid image is labelled "All 30 animal stickers".
 
 ### stickers
 
@@ -151,7 +151,7 @@ UX:
   - Wrong answer: shakes once, new sum, text "Not quite. Try this one."
   - Right answer: sheet closes, parent pushes.
 - Words: title "For grown-ups", hold "Press and hold for 3 seconds", early "Keep holding for 3 seconds.", sum "What is 12 + 7?", button "Check", wrong "Not quite. Try this one.", button "Close".
-- Accessibility: hold button label "Press and hold for 3 seconds"; screen-reader users get the same hold via long press. Number keys 64 pt.
+- Accessibility: hold button label "Press and hold for 3 seconds"; screen-reader users get the same hold via long press. Number keys 64 pt. Screen-reader-only label (not visible text): the answer boxes read "Your answer", or "Your answer" followed by the digits typed so far.
 
 ### parent
 

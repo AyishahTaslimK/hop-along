@@ -207,7 +207,8 @@ class ProgressRepository {
     }
   }
 
-  /// Saves a new open session for today before the move card shows.
+  /// Saves a new open session for today before the move card shows. If the
+  /// save fails the session is kept in memory and returned anyway.
   Future<Session> startSession(List<String> moveIds) async {
     await _tryLeaveReadOnly();
     // After the await: a delete that began meanwhile must finish first.
@@ -220,13 +221,19 @@ class ProgressRepository {
       localDate: _clock.localDate(),
       moves: [for (final id in moveIds) SessionMove(id)],
     );
-    await _apply(
-      ProgressDoc(
-        settings: _doc.settings,
-        sessions: [..._doc.sessions, session],
-        stickers: _doc.stickers,
-      ),
-    );
+    try {
+      await _apply(
+        ProgressDoc(
+          settings: _doc.settings,
+          sessions: [..._doc.sessions, session],
+          stickers: _doc.stickers,
+        ),
+      );
+    } on StorageException catch (e) {
+      // The session stays in memory and the next write saves it, as for
+      // results; the child still gets to move.
+      debugPrint('saving the new session failed: $e');
+    }
     return session;
   }
 
