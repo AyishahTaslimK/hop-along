@@ -28,12 +28,17 @@ class _ParentScreenState extends ConsumerState<ParentScreen> {
   /// a second tap does nothing.
   bool _deleting = false;
 
+  /// This screen's own messenger: a notice closes with the screen and never
+  /// follows the parent back to a child screen.
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
   /// A short notice at the bottom of this screen. SnackBar is a live
   /// region, so screen readers announce it.
   void _notice(String words) {
-    if (!mounted) return;
+    final messenger = _messenger.currentState;
+    if (!mounted || messenger == null) return;
     final t = context.tokens;
-    ScaffoldMessenger.of(context)
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
@@ -88,59 +93,65 @@ class _ParentScreenState extends ConsumerState<ParentScreen> {
   Widget build(BuildContext context) {
     final settings =
         ref.watch(progressDocProvider).value?.settings ?? const Settings();
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Grown-ups', style: context.type.headline),
-        backgroundColor: context.tokens.background,
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(HopSpace.screenMargin),
-          children: [
-            const _Group('Space'),
-            SegmentChoice<Space>(
-              options: const {
-                Space.small: 'Small room',
-                Space.big: 'Big room or outdoors',
-              },
-              value: settings.space,
-              onChanged: (v) => unawaited(_save((s) => s.copyWith(space: v))),
-            ),
-            const _Helper('Small room leaves out running and big jumps.'),
-            const _Group("Today's moves"),
-            const _Label('Sessions per day'),
-            SegmentChoice<int>(
-              group: 'Sessions per day',
-              options: const {1: '1', 2: '2', 3: '3'},
-              value: settings.sessionsPerDay,
-              onChanged: (v) =>
-                  unawaited(_save((s) => s.copyWith(sessionsPerDay: v))),
-            ),
-            const _Helper('After this many, the animals rest until tomorrow.'),
-            const _Group('Sound'),
-            SwitchRow(
-              label: 'Music during moves',
-              value: settings.musicOn,
-              onChanged: (v) => unawaited(_save((s) => s.copyWith(musicOn: v))),
-            ),
-            const _Group('Safety'),
-            _Row(
-              label: 'Read the safety note',
-              onTap: () => openSafetyNote(context, locked: false),
-            ),
-            const _Group('Progress'),
-            _Row(
-              label: 'Delete all progress',
-              destructive: true,
-              onTap: _deleteAll,
-            ),
-            const SizedBox(height: HopSpace.xl),
-            Text(
-              'No data leaves this phone. No accounts, no ads.',
-              style: context.type.caption,
-              textAlign: TextAlign.center,
-            ),
-          ],
+    return ScaffoldMessenger(
+      key: _messenger,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('Grown-ups', style: context.type.headline),
+          backgroundColor: context.tokens.background,
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(HopSpace.screenMargin),
+            children: [
+              const _Group('Space'),
+              SegmentChoice<Space>(
+                options: const {
+                  Space.small: 'Small room',
+                  Space.big: 'Big room or outdoors',
+                },
+                value: settings.space,
+                onChanged: (v) => unawaited(_save((s) => s.copyWith(space: v))),
+              ),
+              const _Helper('Small room leaves out running and big jumps.'),
+              const _Group("Today's moves"),
+              const _Label('Sessions per day'),
+              SegmentChoice<int>(
+                group: 'Sessions per day',
+                options: const {1: '1', 2: '2', 3: '3'},
+                value: settings.sessionsPerDay,
+                onChanged: (v) =>
+                    unawaited(_save((s) => s.copyWith(sessionsPerDay: v))),
+              ),
+              const _Helper(
+                'After this many, the animals rest until tomorrow.',
+              ),
+              const _Group('Sound'),
+              SwitchRow(
+                label: 'Music during moves',
+                value: settings.musicOn,
+                onChanged: (v) =>
+                    unawaited(_save((s) => s.copyWith(musicOn: v))),
+              ),
+              const _Group('Safety'),
+              _Row(
+                label: 'Read the safety note',
+                onTap: () => openSafetyNote(context, locked: false),
+              ),
+              const _Group('Progress'),
+              _Row(
+                label: 'Delete all progress',
+                destructive: true,
+                onTap: _deleteAll,
+              ),
+              const SizedBox(height: HopSpace.xl),
+              Text(
+                'No data leaves this phone. No accounts, no ads.',
+                style: context.type.caption,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ),
     );

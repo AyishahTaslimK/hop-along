@@ -341,6 +341,25 @@ void main() {
       expect(stored(tester).space, Space.small);
     });
 
+    testWidgets('the notice never follows the parent back to home', (
+      tester,
+    ) async {
+      final fakes = await _openParent(tester);
+      fakes.store.failWrites = true;
+      await tester.tap(find.text('Small room'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(saveFailed), findsOneWidget);
+      // Back to home while the notice is still showing.
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(ParentScreen), findsNothing);
+      expect(find.text('Go'), findsOneWidget);
+      expect(find.text(saveFailed), findsNothing);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+    });
+
     testWidgets('a failed delete shows the notice and changes nothing', (
       tester,
     ) async {
