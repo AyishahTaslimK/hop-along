@@ -6,7 +6,7 @@ Mode: auto
 Phase: review done
 Milestone: final
 Base: 4286acc
-Loop: M3 R3 fixed (parent save-error notices, user-approved words). Final review round 2 closed earlier; final report in docs/reviews/final.md.
+Loop: M3 R3 fixed in 7224f52 (parent save-error notices, user-approved words). 240 tests pass, analyzer clean. Final review round 2 closed earlier; final report in docs/reviews/final.md.
 Deferred: device 17 (DEV-8 done), store 9, manual 1, stuck 0
 Read first: docs/reviews/final.md (Final report), docs/deferred/
 Open findings: P0 0, P1 0, P2 0, P3 0, P4 1 (final R4, optional)
