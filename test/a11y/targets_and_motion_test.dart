@@ -80,19 +80,33 @@ void main() {
     expect(await wrongAnswerTravel(tester), 0);
   });
 
-  testWidgets('Reduce Motion: a press does not scale the button', (
-    tester,
-  ) async {
-    _reduceMotion(tester);
+  Future<double> pressedScale(WidgetTester tester) async {
     await pumpHopApp(tester);
-    final before = tester.getSize(find.text('Stickers'));
+    final scale = find.ancestor(
+      of: find.text('Stickers'),
+      matching: find.byType(AnimatedScale),
+    );
     final g = await tester.startGesture(
       tester.getCenter(find.text('Stickers')),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    expect(tester.getSize(find.text('Stickers')), before);
+    final value = tester.widget<AnimatedScale>(scale.first).scale;
     await g.up();
     await tester.pumpAndSettle();
+    return value;
+  }
+
+  testWidgets('a press scales the button when Reduce Motion is off', (
+    tester,
+  ) async {
+    expect(await pressedScale(tester), HopMotion.pressScale);
+  });
+
+  testWidgets('Reduce Motion: a press keeps the button scale at 1.0', (
+    tester,
+  ) async {
+    _reduceMotion(tester);
+    expect(await pressedScale(tester), 1.0);
   });
 }
 

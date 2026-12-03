@@ -43,7 +43,10 @@ class _GoButtonState extends State<GoButton> {
         onTapCancel: () => _set(false),
         onTap: widget.onPressed,
         child: AnimatedScale(
-          scale: _down ? HopMotion.pressScale : 1,
+          // Reduce Motion: no press scale (M4 R7).
+          scale: _down && !MediaQuery.disableAnimationsOf(context)
+              ? HopMotion.pressScale
+              : 1,
           duration: _down ? HopMotion.pressDown : HopMotion.pressUp,
           curve: _down ? Curves.easeOut : Curves.easeOutBack,
           child: Container(

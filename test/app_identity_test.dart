@@ -90,5 +90,12 @@ void main() {
     expect(story, isNot(contains('<imageView')));
     final c = HopTokens.light.background;
     expect(story, contains('red="${(c.r).toStringAsFixed(3)}"'));
+    final dark = _read(
+      'ios/Runner/Assets.xcassets/LaunchBackground.colorset/Contents.json',
+    );
+    final d = HopTokens.dark.background;
+    expect(dark, contains('"red" : "${d.r.toStringAsFixed(3)}"'));
+    expect(dark, contains('"green" : "${d.g.toStringAsFixed(3)}"'));
+    expect(dark, contains('"blue" : "${d.b.toStringAsFixed(3)}"'));
   });
 }

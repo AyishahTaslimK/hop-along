@@ -94,6 +94,12 @@ class _ParentGateSheetState extends ConsumerState<ParentGateSheet>
     setState(() => _message = 'Keep holding for 3 seconds.');
   }
 
+  void _semanticHold() {
+    if (_sum != null || _hold.isAnimating) return;
+    setState(() => _message = null);
+    _hold.forward(from: 0);
+  }
+
   void _key(String d) {
     if (_entry.length >= _maxDigits) return;
     setState(() => _entry += d);
@@ -178,7 +184,9 @@ class _ParentGateSheetState extends ConsumerState<ParentGateSheet>
           button: true,
           label: 'Press and hold for 3 seconds',
           excludeSemantics: true,
-          onLongPress: _passHold,
+          // A screen reader keeps no pointer, so it takes the same 3 s hold
+          // (UX.md: "the same hold") and cannot release it early.
+          onLongPress: _semanticHold,
           child: Listener(
             key: holdButtonKey,
             behavior: HitTestBehavior.opaque,

@@ -132,13 +132,18 @@ void main() {
     expect(find.text('For grown-ups'), findsNothing);
   });
 
-  testWidgets('a screen reader long press passes the hold', (tester) async {
+  testWidgets('a screen reader long press takes the same 3 s hold', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
     await pumpHopApp(tester);
     await _openGate(tester);
     tester.semantics.longPress(
       find.semantics.byLabel('Press and hold for 3 seconds'),
     );
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(_sumText, findsNothing, reason: 'no sum after 1.5 s');
+    await tester.pump(const Duration(milliseconds: 1700));
     await tester.pumpAndSettle();
     expect(_sumText, findsOneWidget);
     handle.dispose();

@@ -1,5 +1,11 @@
 import java.util.Properties
 
+plugins {
+    id("com.android.application")
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("dev.flutter.flutter-gradle-plugin")
+}
+
 // Release signing: read from android/key.properties, which is never committed
 // (see docs/deferred/STORE.md STORE-7 for how to create the upload keystore).
 val keystoreProperties = Properties()
@@ -8,11 +14,9 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
-plugins {
-    id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
-    id("dev.flutter.flutter-gradle-plugin")
-}
+fun keystoreValue(name: String): String =
+    keystoreProperties.getProperty(name)
+        ?: throw GradleException("$name is missing from android/key.properties: see docs/deferred/STORE.md STORE-7")
 
 android {
     namespace = "com.sixthhat.hopalong"
@@ -37,13 +41,21 @@ android {
         versionName = flutter.versionName
     }
 
+    // A Play bundle must carry the upload key: fail at build time, not at upload.
+    // assembleRelease (local `flutter run --release`) keeps the debug fallback.
+    if (!keystorePropertiesFile.exists() &&
+        gradle.startParameter.taskNames.any { it.contains("bundleRelease", ignoreCase = true) }
+    ) {
+        throw GradleException("android/key.properties missing: see docs/deferred/STORE.md STORE-7")
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = keystoreValue("keyAlias")
+                keyPassword = keystoreValue("keyPassword")
+                storeFile = file(keystoreValue("storeFile"))
+                storePassword = keystoreValue("storePassword")
             }
         }
     }

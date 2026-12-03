@@ -27,6 +27,23 @@ Future<void> _go(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _openGrownUps(WidgetTester t, Brightness b) async {
+  await pumpHopApp(t, brightness: b);
+  await t.tap(find.text('Grown-ups'));
+  await t.pumpAndSettle();
+  await _hold(t);
+  final m = RegExp(r'What is (\d+) \+ (\d+)\?')
+      .firstMatch((t.widget(find.textContaining('What is')) as Text).data!)!;
+  final answer = int.parse(m.group(1)!) + int.parse(m.group(2)!);
+  for (final d in '$answer'.split('')) {
+    await t.tap(find.byKey(ValueKey('key-$d')));
+    await t.pump();
+  }
+  await t.tap(find.text('Check'));
+  await t.pumpAndSettle();
+  expect(find.byType(ParentScreen), findsOneWidget);
+}
+
 final _doneDoc = ProgressDoc(
   sessions: [
     for (final id in ['a', 'b'])
@@ -54,22 +71,7 @@ final Map<String, _Setup> _screens = {
     await t.pumpAndSettle();
     await _hold(t);
   },
-  'grown-ups': (t, b) async {
-    await pumpHopApp(t, brightness: b);
-    await t.tap(find.text('Grown-ups'));
-    await t.pumpAndSettle();
-    await _hold(t);
-    final m = RegExp(r'What is (\d+) \+ (\d+)\?')
-        .firstMatch((t.widget(find.textContaining('What is')) as Text).data!)!;
-    final answer = int.parse(m.group(1)!) + int.parse(m.group(2)!);
-    for (final d in '$answer'.split('')) {
-      await t.tap(find.byKey(ValueKey('key-$d')));
-      await t.pump();
-    }
-    await t.tap(find.text('Check'));
-    await t.pumpAndSettle();
-    expect(find.byType(ParentScreen), findsOneWidget);
-  },
+  'grown-ups': _openGrownUps,
   'stickers, empty': (t, b) => pumpHopApp(t, brightness: b, path: '/stickers'),
   'stickers, some': (t, b) => pumpHopApp(
     t,
@@ -88,6 +90,40 @@ final Map<String, _Setup> _screens = {
     await _go(t);
     await t.tap(find.text('Start'));
     await t.pump(const Duration(seconds: 1));
+  },
+  'move card, paused': (t, b) async {
+    final fakes = await pumpHopApp(t, brightness: b);
+    await _go(t);
+    await t.tap(find.text('Start'));
+    await t.pump();
+    fakes.clock.advance(const Duration(seconds: 5));
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await t.pump();
+    for (final s in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    await t.pump();
+    expect(find.text('Paused'), findsOneWidget);
+  },
+  'stop alert': (t, b) async {
+    await pumpHopApp(t, brightness: b);
+    await _go(t);
+    await t.tap(find.text('Stop'));
+    await t.pumpAndSettle();
+    expect(find.text("Stop today's moves?"), findsOneWidget);
+  },
+  'delete alert': (t, b) async {
+    await _openGrownUps(t, b);
+    await t.scrollUntilVisible(find.text('Delete all progress'), 100);
+    await t.ensureVisible(find.text('Delete all progress'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Delete all progress'));
+    await t.pumpAndSettle();
+    expect(find.text('Delete all progress?'), findsOneWidget);
   },
   'all done': (t, b) =>
       pumpHopApp(t, brightness: b, path: '/debug/done/earned'),
